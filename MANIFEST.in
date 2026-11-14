@@ -1,0 +1,5 @@
+# sdist contents. package-data covers the wheel; this covers the source dist.
+include src/shashu/CHANGELOG.md
+include README.md
+include LICENSE
+include NOTICE

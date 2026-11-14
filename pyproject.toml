@@ -1,0 +1,104 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shashu"
+version = "1.0.0"
+description = "Python client for SHASHU by Trustgate AI, a self-hosted AI security gateway. Point it at your own gateway; there is no default endpoint."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Trustgate AI LLC" }]
+keywords = ["shashu", "trustgate", "self-hosted", "ai-gateway", "security", "openai", "langchain", "n8n"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "httpx>=0.24.0",
+    "openai>=1.0.0",
+]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=0.39.0"]
+gemini = ["google-genai>=1.0.0"]
+langchain = ["langchain-core>=0.1.0", "langchain-openai>=0.2.0"]
+llamaindex = ["llama-index-core>=0.10.0"]
+dev = [
+    # NOT optional for the suite, whatever it is for a customer. `anthropic`
+    # was absent from every CI run until 0.12.1, so `_apply_anthropic_patch`
+    # took its "package not installed" early return every time and the whole
+    # anthropic path was untested — which is how `patch_anthropic` shipped
+    # broken against anthropic 1.x. Deliberately UNPINNED: a fresh
+    # `pip install shashu anthropic` resolves to the latest, so that is what
+    # CI has to build a client under. (tests/test_patched_construction.py, and
+    # the second pinned pass in .github/workflows/pr.yml that also covers the
+    # httpx-1 flavour.)
+    "anthropic",
+    # The LangChain agent path is a SHIPPED integration as of 0.15.0
+    # (examples/langchain_agent_demo.py, tests/test_langchain_agent_demo.py and
+    # tests/test_langchain_decision.py), and the three findings those tests
+    # pin — the body carrier being dropped by _create_chat_result, the header
+    # carrier surviving, a graph node's contextvar write not escaping — are
+    # measurements against specific versions. Absent from the dev extra, the
+    # suite would report on an integration it never executed. Pinned in
+    # .github/workflows/pr.yml for the same reason langchain-core is.
+    "langchain",
+    "langchain-openai",
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "pytest-asyncio>=0.23",
+    "respx>=0.20",
+    "jsonschema>=4.0",
+    "build",
+    "twine",
+    "ruff==0.14.5",
+    "mypy>=1.8",
+    "pip-audit>=2.7",
+    # Type-check + collector tests import llama-index-core when present.
+    # Declared here so `pip install -e ".[dev]"` matches the optional extra
+    # instead of depending on whatever happened to be in site-packages.
+    "llama-index-core>=0.10.0",
+]
+
+[project.urls]
+Homepage = "https://shashu.ai"
+Documentation = "https://shashu.ai/docs"
+Source = "https://github.com/trustgateai-io/shashu-python"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.mypy]
+# Checker floor is 3.10 (mypy 2.x); the package still supports 3.9 at runtime.
+python_version = "3.10"
+mypy_path = "src"
+packages = ["shashu"]
+ignore_missing_imports = true
+warn_unused_ignores = false
+no_implicit_optional = true
+pretty = true
+
+[tool.ruff]
+target-version = "py39"
+src = ["src", "tests", "examples"]
+
+[tool.setuptools.package-data]
+# The changelog ships INSIDE the package (see the root CHANGELOG.md pointer).
+# 0.10.0's "If you built against the old behaviour" section is the reason for
+# that release; it has to be readable from an installed package, and setuptools
+# can only put files that live under the package directory into a wheel.
+shashu = ["CHANGELOG.md"]

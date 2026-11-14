@@ -1,0 +1,33 @@
+# Build / install
+*.egg-info/
+*.egg
+dist/
+build/
+*.pyc
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Env / secrets (never commit real .pypirc)
+.pypirc
+
+# Env
+.venv/
+venv/
+env/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.local
+*.key
+*.pem
+
+# Claude Code local CLI state
+.claude/
