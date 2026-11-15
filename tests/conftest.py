@@ -1,6 +1,6 @@
 """Make the repo's own `src/shashu` win over any installed `shashu`.
 
-Without this, `pytest tests/` on a machine that has `pip install shashu`
+Without this, `pytest tests/` on a machine that has `pip install shashu-ai`
 imports the **published wheel** from site-packages and the suite silently
 reports on code that is not in this working tree. Measured on 2026-09-01: a
 run that should have failed three tests reported 50 passed, because it never

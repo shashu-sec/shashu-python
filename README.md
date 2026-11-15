@@ -29,7 +29,7 @@ the whole integration, and it is the shape the Java and .NET SDKs ship too.
 ## Install
 
 ```bash
-pip install shashu
+pip install shashu-ai
 ```
 
 ## Quick start
@@ -277,7 +277,7 @@ tg.chat.completions.create(
 
 **Gemini's own request shape**, for a gateway that proxies Gemini natively, has
 a dedicated client. It is a client, not a patch, and it is not deprecated
-(optional dep: `pip install shashu[gemini]` if you also want the Google SDK
+(optional dep: `pip install shashu-ai[gemini]` if you also want the Google SDK
 present):
 
 ```python
@@ -580,7 +580,7 @@ non-streaming, no patching.
 export SHASHU_BASE_URL=https://your-gateway.example
 export SHASHU_API_KEY=tg_sk_...
 export SHASHU_MODEL=gpt-4o-mini          # a route in your model_config.json
-pip install "shashu[langchain]" langchain
+pip install "shashu-ai[langchain]" langchain
 python examples/langchain_agent_demo.py
 ```
 
@@ -670,7 +670,7 @@ shashu.patch_openai(
 All patches use the same **context** (`context.build_shashu_headers`) for
 Shadow AI detection (e.g. `local_script`, n8n, GitHub Actions, GitLab CI).
 
-**Anthropic** (optional dep: `pip install shashu[anthropic]`):
+**Anthropic** (optional dep: `pip install shashu-ai[anthropic]`):
 
 ```python
 import shashu
@@ -684,7 +684,7 @@ client = anthropic.Anthropic(api_key="...")  # base_url and x-trustgate-* header
 ```
 
 **Gemini** — patch the new `google.genai` Client (optional dep:
-`pip install shashu[gemini]`):
+`pip install shashu-ai[gemini]`):
 
 ```python
 import shashu

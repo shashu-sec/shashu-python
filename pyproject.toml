@@ -3,7 +3,7 @@ requires = ["setuptools>=61", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "shashu"
+name = "shashu-ai"
 version = "1.0.0"
 description = "Python client for SHASHU by Trustgate AI, a self-hosted AI security gateway. Point it at your own gateway; there is no default endpoint."
 readme = "README.md"
@@ -39,7 +39,7 @@ dev = [
     # took its "package not installed" early return every time and the whole
     # anthropic path was untested — which is how `patch_anthropic` shipped
     # broken against anthropic 1.x. Deliberately UNPINNED: a fresh
-    # `pip install shashu anthropic` resolves to the latest, so that is what
+    # `pip install shashu-ai anthropic` resolves to the latest, so that is what
     # CI has to build a client under. (tests/test_patched_construction.py, and
     # the second pinned pass in .github/workflows/pr.yml that also covers the
     # httpx-1 flavour.)

@@ -8,6 +8,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [1.0.0] — 2026-11-14
 
 Rename and cloud-pass sign-in. Keys (`tg_sk_…`) keep working exactly as before.
+Published on PyPI as shashu-ai; import name is shashu.
 
 ### Fixed: the pass retry now fires (pass refusals are read by code)
 
@@ -42,7 +43,7 @@ are key only for now.
 
 ### Changed: package name, licence, env, public names
 
-Distribution and import package are `shashu`, version `1.0.0`, Apache-2.0.
+Distribution name is `shashu-ai` (PyPI); import package is `shashu`, version `1.0.0`, Apache-2.0.
 Environment variables are `SHASHU_*` first, then `TRUSTGATE_*` (warn once).
 Public type, function and exception names are SHASHU (`Shashu`, `AsyncShashu`,
 `ShashuError`, `shashu_http_client`, `shashu_decision`, …). Wire names
