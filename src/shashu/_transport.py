@@ -4,7 +4,7 @@ These used to live in :mod:`shashu.patch`, and that is exactly why the
 documented integration could not declare its retrieval: the ONLY place they
 were mounted was a patcher, so a customer who followed the lead integration and
 constructed a :class:`shashu.Shashu` sent requests with no
-``trustgate_metadata`` on them, however many times they called
+``shashu_metadata`` on them, however many times they called
 ``declare_retrieval()``.
 
 They are here, in a leaf module, so the direct client can mount them WITHOUT

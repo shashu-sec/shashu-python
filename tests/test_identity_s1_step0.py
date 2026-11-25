@@ -30,6 +30,7 @@ def test_http_client_does_not_bake_authorization_at_construction():
 
     with shashu_http_client(token_provider=provider) as client:
         baked = client.headers.get("authorization")
-        assert baked in (None, b""), (
-            f"authorization was baked at construction: {baked!r}"
-        )
+        assert baked in (
+            None,
+            b"",
+        ), f"authorization was baked at construction: {baked!r}"

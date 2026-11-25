@@ -50,8 +50,8 @@ def gateway(monkeypatch, pristine_providers):
     test left behind and assert against someone else's `base_url`.
     """
     gw = start_mock_gateway()
-    monkeypatch.setenv("TRUSTGATE_BASE_URL", gw.url)
-    monkeypatch.setenv("TRUSTGATE_API_KEY", TRUSTGATE_KEY)
+    monkeypatch.setenv("SHASHU_BASE_URL", gw.url)
+    monkeypatch.setenv("SHASHU_API_KEY", TRUSTGATE_KEY)
     try:
         yield gw
     finally:

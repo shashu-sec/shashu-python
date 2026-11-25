@@ -1,8 +1,8 @@
 """Reading the gateway's decision — both carriers, all six values, and absence.
 
 The gateway emits ONE decision object into three placements. A client sees two
-of them: the body (top-level ``trustgate`` on a 200, nested at
-``error.trustgate`` on an error) and the ``x-trustgate-*`` response headers.
+of them: the body (top-level ``shashu`` on a 200, nested at
+``error.shashu`` on an error) and the ``x-shashu-*`` response headers.
 Before this file Python read NEITHER, so ``allow_altered`` — we edited the
 customer's content and delivered it — was invisible, and a block was detectable
 only through ``choices[0].finish_reason``.
@@ -81,19 +81,19 @@ def _envelope(decision: str, code: str | None = None, **extra) -> dict:
 def _headers(decision: str, code: str | None = None, **extra) -> dict[str, str]:
     out = {
         "x-request-id": "b510c203bcc970b9f9965ebb86b4348b",
-        "x-trustgate-decision": decision,
-        "x-trustgate-inspection": "input=checked;output=checked",
+        "x-shashu-decision": decision,
+        "x-shashu-inspection": "input=checked;output=checked",
         "x-should-retry": "false",
     }
     if code is not None:
-        out["x-trustgate-code"] = code
+        out["x-shashu-code"] = code
     out.update(extra)
     return out
 
 
 def _success_body(decision: str, code: str | None = None, **extra) -> dict:
     body = json.loads(json.dumps(_CHAT_200))
-    body["trustgate"] = _envelope(decision, code, **extra)
+    body["shashu"] = _envelope(decision, code, **extra)
     return body
 
 
@@ -104,7 +104,7 @@ def _error_body(decision: str, code: str, message: str, etype: str) -> dict:
             "type": etype,
             "param": None,
             "code": code,
-            "trustgate": _envelope(decision, code),
+            "shashu": _envelope(decision, code),
         },
         "choices": [],
     }
@@ -144,7 +144,7 @@ class TestNamesAreTheContractsNames:
     def test_the_body_key_is_the_contracts_body_key(self):
         from shashu.decision import BODY_KEY
 
-        assert BODY_KEY == "trustgate"
+        assert BODY_KEY == "shashu"
         assert f"`{BODY_KEY}`" in _CONTRACT.read_text(encoding="utf-8")
 
     def test_the_six_values_and_the_three_delivered_ones(self):
@@ -172,9 +172,9 @@ class TestAbsence:
         with Shashu(base_url=mock_gateway.url, api_key="k") as tg:
             result = tg.chat.completions.create(**_BODY)
 
-        assert "trustgate" not in result, (
-            "the SDK invented a decision on a response that carried none"
-        )
+        assert (
+            "shashu" not in result
+        ), "the SDK invented a decision on a response that carried none"
         assert shashu_decision(result) is None
         assert result["choices"][0]["message"]["content"] == "ok"
 
@@ -182,7 +182,7 @@ class TestAbsence:
         async with AsyncShashu(base_url=mock_gateway.url, api_key="k") as tg:
             result = await tg.chat.completions.create(**_BODY)
 
-        assert "trustgate" not in result
+        assert "shashu" not in result
         assert shashu_decision(result) is None
 
     def test_an_error_with_no_envelope_still_raises_what_it_raised_before(
@@ -308,8 +308,8 @@ class TestTheSixDecisionsFromTheBody:
             "I cannot fulfill this request because it violates the organization's security policy.",
             "api_error",
         )
-        body["error"]["trustgate"]["retryable"] = True
-        body["error"]["trustgate"]["retry_after_ms"] = 15000
+        body["error"]["shashu"]["retryable"] = True
+        body["error"]["shashu"]["retry_after_ms"] = 15000
         mock_gateway.respond_with = (503, body)
         with Shashu(base_url=mock_gateway.url, retry_policy=None, api_key="k") as tg:
             with pytest.raises(ShashuError) as excinfo:
@@ -406,9 +406,9 @@ class TestBothCarriers:
         with Shashu(base_url=mock_gateway.url, api_key="k") as tg:
             d = shashu_decision(tg.chat.completions.create(**_BODY))
         assert d.carriers == ("body", "headers")
-        assert d.altered == {"input_spans": 2}, (
-            "the header-only reading won over the body"
-        )
+        assert d.altered == {
+            "input_spans": 2
+        }, "the header-only reading won over the body"
 
     def test_a_disagreement_is_reported_not_silently_resolved(self, mock_gateway):
         """One object, three placements — if two disagree, something is wrong.
@@ -452,7 +452,7 @@ class TestFailClosed:
 
     def test_a_non_object_envelope_is_ignored_not_crashed_on(self, mock_gateway):
         body = json.loads(json.dumps(_CHAT_200))
-        body["trustgate"] = "not an object"
+        body["shashu"] = "not an object"
         mock_gateway.respond_with = (200, body)
         with Shashu(base_url=mock_gateway.url, api_key="k") as tg:
             result = tg.chat.completions.create(**_BODY)

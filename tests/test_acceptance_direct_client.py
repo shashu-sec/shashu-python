@@ -101,14 +101,14 @@ def _envelope(decision: str, code: str | None = None, **extra) -> dict:
 #: docs/contracts/MESSAGE-FORMAT.md captures from a running gateway.
 def _response_for(decision: str) -> tuple[int, dict]:
     if decision == "allow":
-        return 200, _chat_200(trustgate=_envelope("allow"))
+        return 200, _chat_200(shashu=_envelope("allow"))
     if decision == "allow_altered":
         return 200, _chat_200(
-            trustgate=_envelope("allow_altered", "dlp", altered={"input_spans": 1})
+            shashu=_envelope("allow_altered", "dlp", altered={"input_spans": 1})
         )
     if decision == "not_checked":
         return 200, _chat_200(
-            trustgate=_envelope(
+            shashu=_envelope(
                 "not_checked",
                 "inspector_timeout",
                 inspection={
@@ -126,7 +126,7 @@ def _response_for(decision: str) -> tuple[int, dict]:
                 "type": "content_filter",
                 "param": None,
                 "code": "prompt_injection",
-                "trustgate": _envelope("block", "prompt_injection"),
+                "shashu": _envelope("block", "prompt_injection"),
             },
             "choices": [],
         }
@@ -137,7 +137,7 @@ def _response_for(decision: str) -> tuple[int, dict]:
                 "type": "permission_error",
                 "param": None,
                 "code": "feature_disabled",
-                "trustgate": _envelope("refuse", "feature_disabled"),
+                "shashu": _envelope("refuse", "feature_disabled"),
             },
             "choices": [],
         }
@@ -148,7 +148,7 @@ def _response_for(decision: str) -> tuple[int, dict]:
             "type": "api_error",
             "param": None,
             "code": "inspector_timeout",
-            "trustgate": _envelope(
+            "shashu": _envelope(
                 "fail", "inspector_timeout", retryable=True, retry_after_ms=15000
             ),
         },
@@ -181,7 +181,7 @@ def test_acceptance_sync(mock_gateway):
         received = mock_gateway.only.body
         assert received["model"] == "gpt-4o-mini"
         assert received["messages"] == _MESSAGES
-        rag = received["trustgate_metadata"]["rag_context"]
+        rag = received["shashu_metadata"]["rag_context"]
         assert rag["corpus"] == "policy_docs_v2"
         assert rag["query"] == "expense approval"
         assert [d["id"] for d in rag["docs"]] == ["POLICY-7", "POLICY-9"]
@@ -228,7 +228,7 @@ async def test_acceptance_async(mock_gateway):
         await tg.chat.completions.create(model="gpt-4o-mini", messages=_MESSAGES)
 
         received = mock_gateway.only.body
-        rag = received["trustgate_metadata"]["rag_context"]
+        rag = received["shashu_metadata"]["rag_context"]
         assert rag["corpus"] == "policy_docs_v2"
         assert [d["id"] for d in rag["docs"]] == ["POLICY-7", "POLICY-9"]
         assert rag["docs"][0]["preview"] == "Expenses over 500 need director approval."

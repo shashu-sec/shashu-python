@@ -337,9 +337,9 @@ def test_400_content_filter_is_a_content_filter_not_a_bad_request():
     with pytest.raises(ShashuContentFilterError) as ei:
         _call(_captured(400, SECURITY_BLOCK_400_JAILBREAK))
     exc = ei.value
-    assert not isinstance(exc, ShashuBadRequestError), (
-        "a content block must not be catchable as a malformed request"
-    )
+    assert not isinstance(
+        exc, ShashuBadRequestError
+    ), "a content block must not be catchable as a malformed request"
     assert exc.status_code == 400
     assert exc.type == "content_filter"
     # The finding survives to the caller — this is the field that says WHICH
@@ -465,7 +465,7 @@ def test_a_numeric_looking_code_is_not_dispatched_as_a_status(numeric_looking):
 def test_legacy_http_shaped_code_is_still_honoured():
     """The preference for `error.code` is KEPT, and this is why.
 
-    An account that has set no TrustGate-Version header is served `legacy`,
+    An account that has set no Shashu-Version header is served `legacy`,
     where every refusal still carries the status as a string. Reading it
     changes no outcome today — it always equals the transport status — but it
     is the shape the field holds on the default path, so the dispatcher is

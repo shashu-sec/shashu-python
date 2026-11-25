@@ -61,7 +61,7 @@ def declare_memory(
     scope: str = "agent",
     source: str = "sdk",
 ) -> None:
-    """Declare memory items bound into the prompt. No-op when TRUSTGATE_DISABLE=1."""
+    """Declare memory items bound into the prompt. No-op when SHASHU_DISABLE=1."""
     if is_disabled():
         return
     docs = [{"id": d["id"], "preview": d["preview"]} for d in _coerce_docs(items)]
@@ -128,9 +128,9 @@ def build_memory_context(events: Any) -> dict | None:
 def attach_memory_context(body: dict, memory_context: dict) -> dict:
     if not isinstance(body, dict):
         raise TypeError("body must be a dict")
-    meta = body.get("trustgate_metadata")
+    meta = body.get("shashu_metadata")
     if not isinstance(meta, dict):
         meta = {}
-        body["trustgate_metadata"] = meta
+        body["shashu_metadata"] = meta
     meta["memory_context"] = memory_context
     return body

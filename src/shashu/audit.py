@@ -112,20 +112,20 @@ class _Audit:
                 so operators can filter by connector.
             conversation: dict with at minimum one of `messages` (OpenAI shape)
                 or `response` (final assistant text). Optionally include
-                `trustgate_metadata.rag_context` to enable rag-surface scanning.
+                `shashu_metadata.rag_context` to enable rag-surface scanning.
             external_event_id: Vendor's event/transaction ID for cross-system
                 correlation (shows up in the AuditLog metadata).
             occurred_at: ISO-8601 timestamp of the original LLM interaction.
             user_context: Optional dict with vendor-side user/tenant attribution.
             trace_id: Distributed trace ID linking related connector events.
-                If absent, falls back to x-trustgate-trace-id from headers
+                If absent, falls back to x-shashu-trace-id from headers
                 (auto-detected from env / tracer context); without either,
                 the AuditLog row will only have transaction_id.
             parent_span_id: Optional parent span ID for hierarchy reconstruction.
             session_id: Vendor session/conversation ID grouping multi-turn
                 events. Connectors should pass the vendor's session ID here
                 so multi-turn flows cluster correctly in the dashboard.
-            workflow_step: Optional x-trustgate-workflow-step value for this call.
+            workflow_step: Optional x-shashu-workflow-step value for this call.
 
         Returns:
             Response body: {transaction_id, mode, audit_action, severity,

@@ -14,7 +14,7 @@ Four properties it has to hold, in this order:
    ``test_empty_bus_sends_byte_identical_bytes_sync`` and again at the parser
    in ``test_empty_bus_does_not_touch_the_body``.
 2. **Explicit always wins.** A body already carrying
-   ``trustgate_metadata.rag_context`` is left exactly as the caller built it.
+   ``shashu_metadata.rag_context`` is left exactly as the caller built it.
    The ambient declaration is consumed and discarded, not deferred: a
    declaration that lost this call must not turn up on the next one.
 3. **Snapshot and clear.** The bus is emptied the moment it is written to a
@@ -129,8 +129,8 @@ def join_retrieval(request: httpx.Request) -> None:
         return
 
     metadata = (
-        body.get("trustgate_metadata")
-        if isinstance(body.get("trustgate_metadata"), dict)
+        body.get("shashu_metadata")
+        if isinstance(body.get("shashu_metadata"), dict)
         else {}
     )
     explicit_rag = (

@@ -2,7 +2,7 @@
 
 `tests/test_collectors.py` proves the collectors work when the frameworks are
 present. That is only half the contract. The half proved here is that a
-customer who installs `trustgate` and nothing else can still
+customer who installs `shashu` and nothing else can still
 
     import shashu
     from shashu.middleware import langchain, llamaindex
@@ -82,7 +82,7 @@ def _child_env() -> dict:
 
     env = dict(os.environ)
     env["PYTHONPATH"] = str(_SRC)
-    env.pop("TRUSTGATE_DISABLE", None)
+    env.pop("SHASHU_DISABLE", None)
     return env
 
 
@@ -123,9 +123,9 @@ def test_langchain_module_imports_and_install_noops_without_langchain():
         """
     )
     assert result["available"] is False
-    assert result["install"] is False, (
-        "install() claimed to be live with no langchain-core"
-    )
+    assert (
+        result["install"] is False
+    ), "install() claimed to be live with no langchain-core"
     assert result["is_installed"] is False
     assert result["handler_constructible"] == "c"
     assert result["helper"] == "c"
@@ -147,9 +147,9 @@ def test_llamaindex_module_imports_and_install_noops_without_llamaindex():
         """
     )
     assert result["available"] is False
-    assert result["install"] is False, (
-        "install() claimed to be live with no llama-index-core"
-    )
+    assert (
+        result["install"] is False
+    ), "install() claimed to be live with no llama-index-core"
     assert result["is_installed"] is False
     assert result["handler_constructible"] == "c"
 

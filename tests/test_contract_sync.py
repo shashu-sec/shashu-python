@@ -54,9 +54,9 @@ def _digests_recorded_in(path: Path) -> list[str]:
 def test_the_readme_pins_exactly_one_digest():
     """A second pinned digest in the README is a digest that can disagree."""
     recorded = _digests_recorded_in(_README_PATH)
-    assert len(recorded) == 1, (
-        f"contracts/README.md records {len(recorded)} digests: {recorded}"
-    )
+    assert (
+        len(recorded) == 1
+    ), f"contracts/README.md records {len(recorded)} digests: {recorded}"
 
 
 def test_the_readme_digest_matches_the_vendored_file():
@@ -95,7 +95,7 @@ def test_the_suite_and_the_readme_pin_the_same_digest():
 def test_the_refresh_procedure_is_written_down():
     """A manual step that is not documented is a step that does not happen."""
     readme = _README_PATH.read_text(encoding="utf-8")
-    assert "aisquad001/trustgate-ai" in readme, (
-        "the README does not name the source of truth"
-    )
+    assert (
+        "aisquad001/trustgate-ai" in readme
+    ), "the README does not name the source of truth"
     assert "To refresh it" in readme, "the README does not say how to refresh the copy"

@@ -166,17 +166,15 @@ def lcel_chain(mock_gateway):
 # ===========================================================================
 
 
-def test_lcel_without_the_collector_sends_no_trustgate_metadata(
-    mock_gateway, lcel_chain
-):
+def test_lcel_without_the_collector_sends_no_shashu_metadata(mock_gateway, lcel_chain):
     lcel_chain(nonce()).invoke("what is the policy?")
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_langchain_retriever_without_the_collector_declares_nothing(mock_gateway):
     CanaryRetriever(canary=nonce()).invoke("q")
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 # ===========================================================================
@@ -210,7 +208,7 @@ def test_lcel_chain_declares_nothing_once_uninstalled(mock_gateway, lcel_chain):
 
     lcel_chain(nonce()).invoke("q")
 
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_lcel_is_inert_without_the_carrier(mock_gateway, lcel_chain, monkeypatch):
@@ -298,7 +296,7 @@ def test_retriever_outside_any_chain_declares_to_a_separate_client_call(mock_gat
 def test_retriever_outside_any_chain_declares_nothing_when_uninstalled(mock_gateway):
     CanaryRetriever(canary=nonce()).invoke("q")
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 # ===========================================================================
@@ -371,9 +369,9 @@ def test_carrier_does_not_outlive_its_chain(mock_gateway, lcel_chain):
     ) | GatewayChatModel(gateway_url=mock_gateway.url)
     no_retrieval.invoke({"ctx": "nothing was retrieved"})
 
-    assert mock_gateway.only.trustgate_metadata is None, (
-        "the previous chain's retrieval leaked into an unrelated model call"
-    )
+    assert (
+        mock_gateway.only.shashu_metadata is None
+    ), "the previous chain's retrieval leaked into an unrelated model call"
 
 
 def test_carrier_does_not_outlive_its_chain_for_a_raw_client_call(
@@ -387,7 +385,7 @@ def test_carrier_does_not_outlive_its_chain_for_a_raw_client_call(
 
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
 
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 # ===========================================================================
@@ -409,9 +407,9 @@ def test_collector_plus_explicit_declaration_dedupes_documents(mock_gateway):
     docs = CanaryRetriever(canary=canary).invoke("q")
     declare_retrieval(docs, corpus="policy_docs_v2", query="q", source="langchain")
 
-    assert len(bus_snapshot()) == 2, (
-        "the double declaration this test is about did not happen"
-    )
+    assert (
+        len(bus_snapshot()) == 2
+    ), "the double declaration this test is about did not happen"
 
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
 
@@ -434,9 +432,9 @@ def test_dedupe_keeps_documents_the_second_event_adds(mock_gateway):
         source="langchain",
     )
 
-    assert len(bus_snapshot()) == 2, (
-        "the double declaration this test is about did not happen"
-    )
+    assert (
+        len(bus_snapshot()) == 2
+    ), "the double declaration this test is about did not happen"
 
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
 
@@ -471,29 +469,29 @@ def test_dedupe_does_not_collapse_distinct_documents_sharing_an_id(mock_gateway)
 
 
 # ===========================================================================
-# (g) TRUSTGATE_DISABLE=1
+# (g) SHASHU_DISABLE=1
 # ===========================================================================
 
 
 def test_disable_makes_the_langchain_collector_inert(
     monkeypatch, mock_gateway, lcel_chain
 ):
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
     tg_langchain.install(corpus="policy_docs_v2")
 
     lcel_chain(nonce()).invoke("q")
 
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_disable_makes_the_out_of_chain_retriever_inert(monkeypatch, mock_gateway):
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
     tg_langchain.install(corpus="policy_docs_v2")
 
     CanaryRetriever(canary=nonce()).invoke("q")
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
 
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 # ===========================================================================
@@ -521,7 +519,7 @@ def test_langchain_swallows_a_failing_collector(mock_gateway, lcel_chain, monkey
     result = lcel_chain(nonce()).invoke("q")
 
     assert result.content == "ok", "a broken collector took the chain down with it"
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_a_failing_declaration_logs_no_document_text(
@@ -586,10 +584,10 @@ def _clean_llamaindex_state():
     Settings.callback_manager = original
 
 
-def test_llamaindex_without_the_collector_sends_no_trustgate_metadata(mock_gateway):
+def test_llamaindex_without_the_collector_sends_no_shashu_metadata(mock_gateway):
     CanaryLlamaRetriever(nonce()).retrieve("q")
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_llamaindex_retriever_declares_to_the_wire(mock_gateway):
@@ -617,7 +615,7 @@ def test_llamaindex_declares_nothing_once_uninstalled(mock_gateway):
     CanaryLlamaRetriever(nonce()).retrieve("q")
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
 
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_llamaindex_uninstall_removes_the_handler_from_settings():
@@ -701,9 +699,9 @@ def test_llamaindex_collector_plus_explicit_declaration_dedupes(mock_gateway):
     nodes = CanaryLlamaRetriever(canary).retrieve("q")
     declare_retrieval(nodes, corpus="docs_v2", source="llamaindex")
 
-    assert len(bus_snapshot()) == 2, (
-        "the double declaration this test is about did not happen"
-    )
+    assert (
+        len(bus_snapshot()) == 2
+    ), "the double declaration this test is about did not happen"
 
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
 
@@ -713,13 +711,13 @@ def test_llamaindex_collector_plus_explicit_declaration_dedupes(mock_gateway):
 
 
 def test_disable_makes_the_llamaindex_collector_inert(monkeypatch, mock_gateway):
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
     tg_llamaindex.install(corpus="docs_v2")
 
     CanaryLlamaRetriever(nonce()).retrieve("q")
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
 
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_pop_pending_rag_context_still_works(mock_gateway):
@@ -777,7 +775,7 @@ def test_a_failing_declaration_does_not_break_a_llamaindex_query(
 
     assert len(nodes) == 1, "a broken collector took the retrieval down with it"
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_a_failing_llamaindex_declaration_logs_no_node_text(caplog, monkeypatch):

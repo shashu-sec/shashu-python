@@ -56,14 +56,14 @@ User-Agent is set to trustgate-python/0.4.0 via context.build_shashu_headers().
 
 Configuration is not optional. There is no default gateway address: an unset
 one raises ShashuConfigError rather than resolving to a vendor host (see
-shashu._config). TRUSTGATE_DISABLE=1 makes every entry point here a no-op.
+shashu._config). SHASHU_DISABLE=1 makes every entry point here a no-op.
 Each successful patch emits ONE INFO line naming what was rebound and the
 address it now points at - never a credential, never a header value - so an
 operator can see from the log what a runtime patch touched.
 
 Both transports here also carry the retrieval joiner (shashu._joiner): a
 `declare_retrieval()` call made anywhere in the request's context is attached
-to the next outgoing request body as `trustgate_metadata.rag_context`. With no
+to the next outgoing request body as `shashu_metadata.rag_context`. With no
 declaration carried the joiner returns on a single ContextVar read and the
 bytes on the wire are unchanged.
 """
@@ -77,9 +77,7 @@ import httpx
 
 from shashu._config import (
     ANTHROPIC_BASE_URL_ENV,
-    ANTHROPIC_BASE_URL_ENV_LEGACY,
     BASE_URL_ENV,
-    BASE_URL_ENV_LEGACY,
     is_disabled,
     require_base_url,
 )
@@ -141,11 +139,11 @@ def _warn_deprecated(entry_point: str) -> None:
     stacklevel resolves to. Reported against this module it would be invisible
     to exactly the person who has to act on it.
 
-    Raised BEFORE the TRUSTGATE_DISABLE check on purpose. The call site is
+    Raised BEFORE the SHASHU_DISABLE check on purpose. The call site is
     deprecated whether or not the patch it asks for is currently switched off,
     and a warning that appears in one environment and not another is a warning a
     team finds at upgrade time instead of now. It is a warning, not an
-    exception: TRUSTGATE_DISABLE=1 still raises nothing.
+    exception: SHASHU_DISABLE=1 still raises nothing.
     """
     warnings.warn(
         f"shashu.{entry_point}() is deprecated since {DEPRECATED_IN} because "
@@ -373,6 +371,8 @@ def _apply_openai_patch(
         kwargs["base_url"] = gateway_url
         existing = kwargs.get("default_headers") or {}
         kwargs["default_headers"] = _shashu_headers_only(trustgate_headers, existing)
+        # The SDK owns busy-retry. The vendor client must not also retry 429/5xx.
+        kwargs.setdefault("max_retries", 0)
         # Carries the retrieval joiner. Response classification is NOT here —
         # see the note above _ShashuTransport.
         if kwargs.get("http_client") is None:
@@ -394,7 +394,7 @@ def patch_openai(
 ) -> None:
     """
     Intercept openai.OpenAI so that requests use the Shashu gateway and
-    include lowercase x-trustgate-* headers in default_headers.
+    include lowercase x-shashu-* headers in default_headers.
 
     .. deprecated:: 0.13.0
        It rewires another library at run time, which enterprise security review
@@ -403,9 +403,9 @@ def patch_openai(
 
     Args:
         base_url: Shashu gateway base URL. Required - pass it here or set
-                  TRUSTGATE_BASE_URL. There is no default; an unset address
+                  SHASHU_BASE_URL. There is no default; an unset address
                   raises ShashuConfigError.
-        workflow_step: x-trustgate-workflow-step for every request; key for
+        workflow_step: x-shashu-workflow-step for every request; key for
                        Gantt chart bars in the Agent Intelligence dashboard.
                        In n8n, step can also be auto-set from N8N_NODE_ID/N8N_NODE_NAME.
 
@@ -449,9 +449,7 @@ def _apply_anthropic_patch(
         entry_point=entry_point,
         env_vars=(
             ANTHROPIC_BASE_URL_ENV,
-            ANTHROPIC_BASE_URL_ENV_LEGACY,
             BASE_URL_ENV,
-            BASE_URL_ENV_LEGACY,
         ),
     )
 
@@ -495,7 +493,7 @@ def _apply_anthropic_patch(
     patched.append(("anthropic.AsyncAnthropic", gateway_url))
 
     def _inject_extra_headers(kwargs: dict, workflow_step: str | None) -> None:
-        """Merge x-trustgate-* into extra_headers; strip a caller-supplied provider auth header.
+        """Merge x-shashu-* into extra_headers; strip a caller-supplied provider auth header.
 
         Does not — and cannot — remove the x-api-key anthropic builds from
         api_key= at request time. See the module docstring.
@@ -557,7 +555,7 @@ def patch_anthropic(
 ) -> None:
     """
     Patch anthropic.Anthropic (and AsyncAnthropic) and intercept
-    Messages.create and Completions.create to inject lowercase x-trustgate-*
+    Messages.create and Completions.create to inject lowercase x-shashu-*
     headers. Headers apply to both non-streaming and streaming requests.
 
     .. deprecated:: 0.13.0
@@ -574,9 +572,9 @@ def patch_anthropic(
 
     Args:
         base_url: Shashu gateway base URL. Required - pass it here or set
-                  TRUSTGATE_ANTHROPIC_BASE_URL / TRUSTGATE_BASE_URL. There is
+                  SHASHU_ANTHROPIC_BASE_URL / SHASHU_BASE_URL. There is
                   no default; an unset address raises ShashuConfigError.
-        workflow_step: x-trustgate-workflow-step; drives Gantt chart bars in
+        workflow_step: x-shashu-workflow-step; drives Gantt chart bars in
                        the Agent Intelligence dashboard.
 
     Raises:
@@ -599,7 +597,7 @@ def patch_all(
     """
     Run the OpenAI, Anthropic, and Google Gemini patches sequentially, then emit
     ONE line naming everything that was patched. All patches inject lowercase
-    x-trustgate-* headers; workflow_step drives Gantt chart bars in the Agent
+    x-shashu-* headers; workflow_step drives Gantt chart bars in the Agent
     Intelligence dashboard.
 
     .. deprecated:: 0.13.0
@@ -609,8 +607,8 @@ def patch_all(
 
     Args:
         base_url: Shashu gateway base URL. Required - pass it here or set
-                  TRUSTGATE_BASE_URL.
-        workflow_step: x-trustgate-workflow-step for every request.
+                  SHASHU_BASE_URL.
+        workflow_step: x-shashu-workflow-step for every request.
 
     Raises:
         ShashuConfigError: no address resolved from the argument or the

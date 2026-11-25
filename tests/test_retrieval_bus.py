@@ -7,7 +7,7 @@ events would pass even if the joiner never wrote anything to the wire, which is
 the failure this file exists to make impossible.
 
 The first test is the negative one on purpose: with no ``declare_retrieval``
-call the arriving request must carry no ``trustgate_metadata`` at all. Every
+call the arriving request must carry no ``shashu_metadata`` at all. Every
 other assertion in this file is worthless if that one can silently pass.
 """
 
@@ -115,25 +115,23 @@ def _docs(nonce: str, n: int = 2, preview_len: int = 40) -> list[dict]:
 # --- 1. NEGATIVE: nothing declared, nothing sent ---------------------------
 
 
-def test_no_declaration_sends_no_trustgate_metadata_sync(mock_gateway, sync_post):
+def test_no_declaration_sends_no_shashu_metadata_sync(mock_gateway, sync_post):
     sync_post()
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
-async def test_no_declaration_sends_no_trustgate_metadata_async(
-    mock_gateway, async_post
-):
+async def test_no_declaration_sends_no_shashu_metadata_async(mock_gateway, async_post):
     await async_post()
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
-def test_no_declaration_sends_no_trustgate_metadata_through_openai(
+def test_no_declaration_sends_no_shashu_metadata_through_openai(
     mock_gateway, patched_openai
 ):
     patched_openai.chat.completions.create(
         model="mock-model", messages=[{"role": "user", "content": "hi"}]
     )
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 # --- 2. declare_retrieval reaches the gateway, schema-valid, with the canary -
@@ -198,7 +196,7 @@ def test_retrieval_scope_does_not_outlive_the_block(mock_gateway, sync_post):
     with retrieval_scope(_docs("inside"), corpus="handbook"):
         pass
     sync_post()
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 # --- 3. EXPLICIT WINS ------------------------------------------------------
@@ -238,7 +236,7 @@ def test_explicit_rag_context_wins_on_the_raw_transport(mock_gateway, sync_post)
     }
     declare_retrieval(_docs("ambient-should-lose"), corpus="ambient_corpus")
 
-    sync_post({**_BODY, "trustgate_metadata": {"rag_context": explicit}})
+    sync_post({**_BODY, "shashu_metadata": {"rag_context": explicit}})
 
     assert mock_gateway.only.rag_context == explicit
 
@@ -251,11 +249,11 @@ def test_losing_to_an_explicit_block_still_consumes_the_bus(mock_gateway, sync_p
     }
     declare_retrieval(_docs("ambient-should-lose"), corpus="ambient_corpus")
 
-    sync_post({**_BODY, "trustgate_metadata": {"rag_context": explicit}})
+    sync_post({**_BODY, "shashu_metadata": {"rag_context": explicit}})
     mock_gateway.clear()
     sync_post()
 
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_explicit_block_leaves_sibling_metadata_alone(mock_gateway, sync_post):
@@ -268,11 +266,11 @@ def test_explicit_block_leaves_sibling_metadata_alone(mock_gateway, sync_post):
     sync_post(
         {
             **_BODY,
-            "trustgate_metadata": {"rag_context": explicit, "sibling": "untouched"},
+            "shashu_metadata": {"rag_context": explicit, "sibling": "untouched"},
         }
     )
 
-    assert mock_gateway.only.trustgate_metadata == {
+    assert mock_gateway.only.shashu_metadata == {
         "rag_context": explicit,
         "sibling": "untouched",
     }
@@ -289,7 +287,7 @@ def test_declaration_reaches_only_the_next_request_sync(mock_gateway, sync_post)
 
     first, second = mock_gateway.requests
     assert first.rag_context is not None
-    assert second.trustgate_metadata is None
+    assert second.shashu_metadata is None
 
 
 async def test_declaration_reaches_only_the_next_request_async(
@@ -302,7 +300,7 @@ async def test_declaration_reaches_only_the_next_request_async(
 
     first, second = mock_gateway.requests
     assert first.rag_context is not None
-    assert second.trustgate_metadata is None
+    assert second.shashu_metadata is None
 
 
 # --- 5. CONCURRENCY --------------------------------------------------------
@@ -329,9 +327,9 @@ async def test_eight_interleaved_tasks_never_cross_contaminate(
         previews = " ".join(d["preview"] for d in ctx["docs"])
         assert f"task-nonce-{i:02d}" in previews
         others = {f"task-nonce-{j:02d}" for j in range(8)} - {f"task-nonce-{i:02d}"}
-        assert not any(o in previews for o in others), (
-            f"task {i} saw another task's docs"
-        )
+        assert not any(
+            o in previews for o in others
+        ), f"task {i} saw another task's docs"
 
 
 # --- 6. OVERSIZE -----------------------------------------------------------
@@ -555,7 +553,7 @@ def test_a_declaration_with_nothing_coercible_sends_nothing(mock_gateway, sync_p
 
     sync_post()
 
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 # --- 9. LEAK GUARD ---------------------------------------------------------
@@ -588,36 +586,36 @@ def test_declaration_logs_no_document_text(caplog):
     assert "123-45-6789" not in caplog.text
 
 
-# --- 10. TRUSTGATE_DISABLE=1 -----------------------------------------------
+# --- 10. SHASHU_DISABLE=1 -----------------------------------------------
 
 
 def test_disable_makes_declare_retrieval_a_noop(monkeypatch, mock_gateway, sync_post):
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
 
     declare_retrieval(_docs("must-not-appear"), corpus="handbook")
     assert bus_snapshot() == ()
 
     sync_post()
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_disable_makes_the_joiner_inert(monkeypatch, mock_gateway, sync_post):
     """A bus populated BEFORE the kill switch flipped is still not sent."""
     declare_retrieval(_docs("declared-before-disable"), corpus="handbook")
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
 
     sync_post()
 
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 def test_disable_makes_retrieval_scope_a_noop(monkeypatch, mock_gateway, sync_post):
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
 
     with retrieval_scope(_docs("must-not-appear"), corpus="handbook"):
         sync_post()
 
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 # --- API-boundary errors ---------------------------------------------------
@@ -651,7 +649,7 @@ def test_vendored_schema_is_the_copy_we_took():
     import hashlib
 
     digest = hashlib.sha256(_SCHEMA_PATH.read_bytes()).hexdigest()
-    assert digest == "8c9729f6c243061710387d63f8f43301bb2472abffdf3aa2808979dce6305b26"
+    assert digest == "25894f3aedbfe96e7e1cdd12ab56d1a316eed8b8fb4dcad603ed4c0d67574fee"
 
 
 def test_every_contract_source_value_is_accepted(mock_gateway, sync_post):

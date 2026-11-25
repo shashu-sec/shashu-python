@@ -5,7 +5,7 @@ regulated industries. There is no default gateway hostname — you point the
 client at your own address, and it raises a configuration error rather than
 guessing. After the first mention, this document says **SHASHU**.
 
-Wire names `x-trustgate-*`, `trustgate_metadata`, and the `tg_sk_` key prefix
+Wire names `x-shashu-*`, `shashu_metadata`, and the `tg_sk_` key prefix
 are protocol names and are unchanged.
 
 Requires Python 3.9–3.12.
@@ -90,13 +90,13 @@ tg = Shashu(base_url="https://your-shashu-gateway.example")
 
 `api_key` is the SHASHU agent key (`tg_sk_...`) sent as
 `Authorization: Bearer`. Pass it explicitly, or leave it out and it is read
-from `SHASHU_API_KEY`, falling back to `TRUSTGATE_API_KEY` (warns once).
+from `SHASHU_API_KEY`, falling back to `SHASHU_API_KEY` (warns once).
 
 The deprecated patch entry points resolve their address differently — argument,
-then `TRUSTGATE_BASE_URL`, then `ShashuConfigError`. See
+then `SHASHU_BASE_URL`, then `ShashuConfigError`. See
 [Run-time patching (deprecated)](#run-time-patching-deprecated).
 
-### `TRUSTGATE_DISABLE=1` — the kill switch
+### `SHASHU_DISABLE=1` — the kill switch
 
 Set it in the environment and every *instrumentation* entry point becomes a
 no-op that returns cleanly: the deprecated patchers patch nothing, the tracer
@@ -104,7 +104,7 @@ records and flushes no spans, `declare_retrieval()` records nothing, and no
 address is required. Nothing raises.
 
 ```bash
-export TRUSTGATE_DISABLE=1
+export SHASHU_DISABLE=1
 ```
 
 It exists so a platform team can switch the instrumentation off in a deployed
@@ -126,7 +126,7 @@ from shashu import Shashu
 
 tg = Shashu(
     base_url="https://your-shashu-gateway.example",
-    api_key="tg_sk_...",   # or the TRUSTGATE_API_KEY environment variable
+    api_key="tg_sk_...",   # or the SHASHU_API_KEY environment variable
 )
 
 response = tg.chat.completions.create(
@@ -142,7 +142,7 @@ and two clients pointed at two gateways coexist in one process.
 
 #### Sessions: one client is one session
 
-The gateway's Sessions screen groups requests by `x-trustgate-session-id`. The
+The gateway's Sessions screen groups requests by `x-shashu-session-id`. The
 client mints one **once, when it is constructed**, and sends it on every
 request, so every hop of an agent run lands in one session and two runs are two
 sessions. (Before `0.16.0` it sent none, and the gateway derived one from the
@@ -210,8 +210,8 @@ withheld. `None` is not a decision — do not treat it as `allow`, and do not
 treat it as a failure. Everything about such a response behaves exactly as it
 did before this feature existed.
 
-Both carriers are read: the top-level `trustgate` object on a 200 (nested inside
-`error` on an error), and the `x-trustgate-*` response headers, which are the
+Both carriers are read: the top-level `shashu` object on a 200 (nested inside
+`error` on an error), and the `x-shashu-*` response headers, which are the
 one placement that is never switched off. The names come from
 `contracts/decision-envelope.v1.md`.
 
@@ -294,11 +294,11 @@ response = client.generate_content(model="gemini-1.5-flash", contents="Hello")
 
 The SDK detects the environment and sets:
 
-- **`x-trustgate-trace-id`** – Execution/pipeline id (e.g. `N8N_EXECUTION_ID`, `GITHUB_RUN_ID`, `CI_PIPELINE_ID`) or a generated UUID.
-- **`x-trustgate-session-id`** – Minted once per client (see [Sessions](#sessions-one-client-is-one-session)); a captured inbound A2A session or an explicit `session_id=` takes its place.
-- **`x-trustgate-workflow-name`** – Workflow/pipeline name when available (n8n workflow, GitHub workflow, GitLab job).
-- **`x-trustgate-workflow-step`** – Optional step name for granular traceability (see [Granular traceability](#granular-traceability)); in n8n can be auto-set from `N8N_NODE_ID` / `N8N_NODE_NAME`.
-- **`x-trustgate-source`** – One of `n8n`, `github_actions`, `gitlab_ci`, or `local_script` (when no env is detected, for Shadow AI monitoring).
+- **`x-shashu-trace-id`** – Execution/pipeline id (e.g. `N8N_EXECUTION_ID`, `GITHUB_RUN_ID`, `CI_PIPELINE_ID`) or a generated UUID.
+- **`x-shashu-session-id`** – Minted once per client (see [Sessions](#sessions-one-client-is-one-session)); a captured inbound A2A session or an explicit `session_id=` takes its place.
+- **`x-shashu-workflow-name`** – Workflow/pipeline name when available (n8n workflow, GitHub workflow, GitLab job).
+- **`x-shashu-workflow-step`** – Optional step name for granular traceability (see [Granular traceability](#granular-traceability)); in n8n can be auto-set from `N8N_NODE_ID` / `N8N_NODE_NAME`.
+- **`x-shashu-source`** – One of `n8n`, `github_actions`, `gitlab_ci`, or `local_script` (when no env is detected, for Shadow AI monitoring).
 
 Detection is based on environment variables:
 
@@ -310,7 +310,7 @@ Detection is based on environment variables:
 
 ## Metadata
 
-Every request includes **source_tool** metadata (in the `x-trustgate-source-tool` header as JSON):
+Every request includes **source_tool** metadata (in the `x-shashu-source-tool` header as JSON):
 
 - `sdk_version` – Shashu Python SDK version
 - `python_version` – Python version (e.g. `3.11.5`)
@@ -344,7 +344,7 @@ tg.chat.completions.create(
 )
 ```
 
-**n8n (automatic):** When running inside n8n, the SDK can set `x-trustgate-workflow-step` automatically from `N8N_NODE_ID` or `N8N_NODE_NAME`, so each node appears as its own step in the Gantt without code changes.
+**n8n (automatic):** When running inside n8n, the SDK can set `x-shashu-workflow-step` automatically from `N8N_NODE_ID` or `N8N_NODE_NAME`, so each node appears as its own step in the Gantt without code changes.
 
 ## Retrieval (RAG)
 
@@ -372,14 +372,14 @@ tg.chat.completions.create(
 ```
 
 This is the explicit path, and it always wins: a body that already carries
-`trustgate_metadata.rag_context` is never rewritten by anything else in the SDK.
+`shashu_metadata.rag_context` is never rewritten by anything else in the SDK.
 
 ### `attach_rag_context()` — for a body you build yourself
 
 `make_rag_context(corpus=..., query=..., docs=...)` builds the block and
 `attach_rag_context(body, rag_context)` merges it into
-`body["trustgate_metadata"]["rag_context"]` without clobbering the other
-`trustgate_metadata` fields you may have set:
+`body["shashu_metadata"]["rag_context"]` without clobbering the other
+`shashu_metadata` fields you may have set:
 
 ```python
 from shashu import attach_rag_context, make_rag_context
@@ -398,7 +398,7 @@ attach_rag_context(body, make_rag_context(
   document preview ever goes is the body of the request to *your* gateway.
 * **Capped to the contract** (`contracts/rag_context.v1.schema.json`): 64
   documents and 2048 preview characters.
-* **`TRUSTGATE_DISABLE=1`** makes the ambient declaration APIs below no-ops. It
+* **`SHASHU_DISABLE=1`** makes the ambient declaration APIs below no-ops. It
   does not touch a `rag_context=` you passed yourself — that is your own body,
   on your own client.
 
@@ -451,7 +451,7 @@ Four properties hold on the direct client exactly as they do on a patched one:
 
 A LangChain agent never calls `shashu.Shashu`. It calls `ChatOpenAI`,
 which is `openai` underneath — so without this, the retrieval joiner is not
-mounted, the `x-trustgate-*` headers are never built, and the gateway's
+mounted, the `x-shashu-*` headers are never built, and the gateway's
 decision does not reach you at all.
 
 The integration is the HTTP client the framework already accepts. **Nothing is
@@ -489,13 +489,13 @@ What the client carries:
 * **One trace and one session for the whole agent run.** Both ids are minted
   when the client is constructed, so every hop of a tool loop lands in one
   session in the audit screen.
-* **`TrustGate-Version: 2026-09-01`** — the contract generation this SDK
+* **`Shashu-Version: 2026-09-01`** — the contract generation this SDK
   speaks. It is what makes the encoding below mean anything: with no version
   header the gateway serves its *legacy* contract, which has one block shape
   (a 200 carrying refusal prose) and does not read the encoding header at all.
   Change it with `contract_version="..."`, or send none with
   `contract_version=None` to take your tenant's account default.
-* **`TrustGate-Block-Encoding: explicit`** — a block comes back as a 400 naming
+* **`Shashu-Block-Encoding: explicit`** — a block comes back as a 400 naming
   the finding code, not as a 200 whose empty content looks like a model that
   had nothing to say. Change it with `block_encoding="..."`, or switch it off
   with `block_encoding=None`.
@@ -504,7 +504,7 @@ What the client carries:
 ### Reading the decision through LangChain
 
 The body carrier does not survive this path. Measured against
-langchain-openai 1.6.1: `openai` keeps the top-level `trustgate` object on
+langchain-openai 1.6.1: `openai` keeps the top-level `shashu` object on
 `ChatCompletion.model_extra`, but LangChain builds `response_metadata` from a
 fixed key list and never hands it to you. **The headers do survive**, which is
 what `include_response_headers=True` is for:
@@ -527,7 +527,7 @@ answer.
 
 > **Stated limit — on this path a decision is HEADER-ONLY, so it is partial.**
 > The headers carry `decision`, `code`, `id`, `retryable` and `inspection`, and
-> nothing else: LangChain discards the response body's `trustgate` object
+> nothing else: LangChain discards the response body's `shashu` object
 > before you see it, and there is no flag that keeps it. So `versions`,
 > `message` and `altered` read `None` here even when the gateway sent them.
 >
@@ -621,14 +621,14 @@ Port to [the direct client](#1-the-direct-client) when you next touch the code.
 These entry points resolve their gateway address in this order:
 
 1. the `base_url` argument (`patch_all(base_url=...)`)
-2. the `TRUSTGATE_BASE_URL` environment variable
+2. the `SHASHU_BASE_URL` environment variable
 3. otherwise `ShashuConfigError` is raised, before anything is patched
 
 The error is raised at patch time, never mid-request, and names the environment
 variable and the argument. Catch it as `shashu.ShashuConfigError` (a
 subclass of `ShashuError`). Provider-specific overrides exist and each falls
-back to `TRUSTGATE_BASE_URL`: `TRUSTGATE_ANTHROPIC_BASE_URL`,
-`TRUSTGATE_GEMINI_BASE_URL`.
+back to `SHASHU_BASE_URL`: `SHASHU_ANTHROPIC_BASE_URL`,
+`SHASHU_GEMINI_BASE_URL`.
 
 ### `patch_all()` — all SDKs at once
 
@@ -638,7 +638,7 @@ Gemini in one call.
 ```python
 import shashu
 shashu.patch_all()  # or patch_all(base_url="https://your-gateway.example")
-# Then use openai, anthropic, or google.generativeai as usual — all requests get x-trustgate-* headers
+# Then use openai, anthropic, or google.generativeai as usual — all requests get x-shashu-* headers
 ```
 
 ### `patch_openai()` — route existing OpenAI code
@@ -651,7 +651,7 @@ import shashu
 shashu.patch_openai(base_url="https://your-shashu-gateway.example")
 
 import openai
-client = openai.OpenAI(api_key="...")  # base_url is overridden; x-trustgate-* headers added
+client = openai.OpenAI(api_key="...")  # base_url is overridden; x-shashu-* headers added
 resp = client.chat.completions.create(model="gpt-4o", messages=[...])
 ```
 
@@ -677,7 +677,7 @@ import shashu
 shashu.patch_anthropic(base_url="https://your-gateway.example")
 
 import anthropic
-client = anthropic.Anthropic(api_key="...")  # base_url and x-trustgate-* headers set
+client = anthropic.Anthropic(api_key="...")  # base_url and x-shashu-* headers set
 # Your Anthropic key travels to the gateway (anthropic builds x-api-key from api_key= at
 # request time). The gateway does not authenticate with it and does not store it — it uses
 # its own configured provider key upstream. See shashu.patch's module docstring.
@@ -700,7 +700,7 @@ route through the gateway, use
 
 ### What was patched: one log line
 
-A successful patch emits a single `INFO` record on the `trustgate` logger naming
+A successful patch emits a single `INFO` record on the `shashu` logger naming
 each symbol it rebound and the address it now points at:
 
 ```
@@ -738,7 +738,7 @@ def answer(question):
 ```
 
 The declaration rides a `contextvars.ContextVar` and is attached to the **next**
-outgoing request as `trustgate_metadata.rag_context`. It is consumed by that
+outgoing request as `shashu_metadata.rag_context`. It is consumed by that
 request: retrieval declared for one call never reaches the next one. If no model
 call follows, nothing is sent anywhere — the declaration is discarded when the
 context ends.

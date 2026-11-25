@@ -106,8 +106,8 @@ EXPECTED_ALL = [
 # through and is the documented difference -- every other byte is shared.
 CONFIG_ERROR = (
     "SHASHU gateway address is not configured, so {entry_point} has "
-    "nothing to route to. Pass {argument} to {entry_point}, or set one of the "
-    "SHASHU_BASE_URL or TRUSTGATE_BASE_URL environment variables. SHASHU is "
+    "nothing to route to. Pass {argument} to {entry_point}, or set the "
+    "SHASHU_BASE_URL environment variable. SHASHU is "
     "self-hosted: the SDK has no default address and will not guess one."
 )
 
@@ -159,7 +159,7 @@ class TestDocumentedArgumentOrder:
     def _disabled(self, monkeypatch):
         # The bus is a no-op when disabled, which is what lets these assert the
         # SIGNATURE without standing up a gateway or reaching the network.
-        monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+        monkeypatch.setenv("SHASHU_DISABLE", "1")
 
     def test_declare_retrieval_signature(self):
         import inspect
@@ -246,9 +246,7 @@ class TestSessionClaims:
     @pytest.mark.parametrize("shape", sorted(_SHAPES))
     async def test_one_client_is_one_session(self, shape, mock_gateway):
         await _send(shape, mock_gateway.url, 3)
-        sessions = [
-            r.headers.get("x-trustgate-session-id") for r in mock_gateway.requests
-        ]
+        sessions = [r.headers.get("x-shashu-session-id") for r in mock_gateway.requests]
         assert len(sessions) == 3
         assert sessions[0], f"{shape} sent no session id at origin"
         assert len(set(sessions)) == 1
@@ -258,14 +256,14 @@ class TestSessionClaims:
         await _send(shape, mock_gateway.url, 1)
         await _send(shape, mock_gateway.url, 1)
         first, second = (
-            r.headers["x-trustgate-session-id"] for r in mock_gateway.requests
+            r.headers["x-shashu-session-id"] for r in mock_gateway.requests
         )
         assert first != second
 
     @pytest.mark.parametrize("shape", sorted(_SHAPES))
     async def test_a_passed_session_is_used_verbatim(self, shape, mock_gateway):
         await _send(shape, mock_gateway.url, 2, session_id="sess-given")
-        assert {r.headers["x-trustgate-session-id"] for r in mock_gateway.requests} == {
+        assert {r.headers["x-shashu-session-id"] for r in mock_gateway.requests} == {
             "sess-given"
         }
 
@@ -276,10 +274,10 @@ class TestSessionClaims:
         from shashu.tracer import tracer
 
         with tracer.incoming(
-            {"x-trustgate-trace-id": "T-in", "x-trustgate-session-id": "S-in"}
+            {"x-shashu-trace-id": "T-in", "x-shashu-session-id": "S-in"}
         ):
             await _send(shape, mock_gateway.url, 2)
-        assert {r.headers["x-trustgate-session-id"] for r in mock_gateway.requests} == {
+        assert {r.headers["x-shashu-session-id"] for r in mock_gateway.requests} == {
             "S-in"
         }
 
@@ -292,7 +290,7 @@ class TestSessionClaims:
         from shashu.tracer import tracer
 
         with tracer.incoming(
-            {"x-trustgate-trace-id": "T-in", "x-trustgate-session-id": "S-in"}
+            {"x-shashu-trace-id": "T-in", "x-shashu-session-id": "S-in"}
         ):
             if shape in ("Shashu", "AsyncShashu"):
                 cls = getattr(shashu, shape)
@@ -307,7 +305,7 @@ class TestSessionClaims:
                     tg.close()
             else:
                 await _send(shape, mock_gateway.url, 1, session_id="per-request")
-        assert mock_gateway.only.headers["x-trustgate-session-id"] == "per-request"
+        assert mock_gateway.only.headers["x-shashu-session-id"] == "per-request"
 
     @pytest.mark.parametrize("shape", ["Shashu", "AsyncShashu"])
     async def test_the_constructed_client_trace_is_per_request(
@@ -315,9 +313,7 @@ class TestSessionClaims:
     ):
         """Unchanged by 0.16.0, and pinned so the contract's statement holds."""
         await _send(shape, mock_gateway.url, 2)
-        assert (
-            len({r.headers["x-trustgate-trace-id"] for r in mock_gateway.requests}) == 2
-        )
+        assert len({r.headers["x-shashu-trace-id"] for r in mock_gateway.requests}) == 2
 
     @pytest.mark.parametrize(
         "shape", ["shashu_http_client", "shashu_async_http_client"]
@@ -327,9 +323,7 @@ class TestSessionClaims:
         constructed client resolves its trace per request, and the contract
         says so."""
         await _send(shape, mock_gateway.url, 3)
-        assert (
-            len({r.headers["x-trustgate-trace-id"] for r in mock_gateway.requests}) == 1
-        )
+        assert len({r.headers["x-shashu-trace-id"] for r in mock_gateway.requests}) == 1
 
     @pytest.mark.parametrize("cls", [shashu.Shashu, shashu.AsyncShashu])
     def test_session_id_is_an_optional_argument(self, cls):
@@ -347,24 +341,22 @@ class TestFrozenConfigError:
         return str(excinfo.value)
 
     def test_matches_the_frozen_text_verbatim(self, monkeypatch):
+        monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
         monkeypatch.delenv("TRUSTGATE_BASE_URL", raising=False)
-        monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
-        monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
         assert self._message() == CONFIG_ERROR.format(
             entry_point="patch_all()", argument="base_url=..."
         )
 
     def test_names_the_environment_variable(self, monkeypatch):
+        monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
         monkeypatch.delenv("TRUSTGATE_BASE_URL", raising=False)
-        monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
-        monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
-        assert "TRUSTGATE_BASE_URL" in self._message()
         assert "SHASHU_BASE_URL" in self._message()
+        assert "TRUSTGATE_BASE_URL" not in self._message()
 
     def test_contains_no_hostname(self, monkeypatch):
         """There is no address to suggest, so suggesting one is a bug."""
-        monkeypatch.delenv("TRUSTGATE_BASE_URL", raising=False)
         monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
+        monkeypatch.delenv("TRUSTGATE_BASE_URL", raising=False)
         message = self._message()
         assert not re.search(r"https?://", message)
         assert not re.search(

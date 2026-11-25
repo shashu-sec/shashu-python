@@ -9,7 +9,7 @@ LangChain integration is exactly that customer::
     llm = ChatOpenAI(base_url=f"{GATEWAY}/v1", api_key=AGENT_KEY)
 
 That constructs an ``openai`` client under the hood. Our joiner is not mounted,
-so ``declare_retrieval()`` reaches nothing; our ``x-trustgate-*`` headers are
+so ``declare_retrieval()`` reaches nothing; our ``x-shashu-*`` headers are
 not built, so the gateway sees an unattributed request with no trace, no
 session and no source tool. The product exists to show what an agent bound into
 a prompt, and the framework most agents are written in could not tell it.
@@ -44,7 +44,7 @@ Two header notes, both measured rather than assumed:
 * **Session and trace are minted once, here.** They are baked into the client
   at construction, so every hop of a tool loop — the model call, the call after
   each tool result, the final answer — carries the same
-  ``x-trustgate-trace-id`` and ``x-trustgate-session-id`` and lands in ONE
+  ``x-shashu-trace-id`` and ``x-shashu-session-id`` and lands in ONE
   session in the audit screen. The session is resolved by
   ``build_shashu_headers`` — the same resolution :class:`shashu.Shashu`
   uses — from ``session_id=``, a captured inbound A2A session, or an id minted
@@ -52,7 +52,7 @@ Two header notes, both measured rather than assumed:
 * **The provider SDK's own per-request headers win.** httpx merges request
   headers over client headers, and ``openai`` sets ``authorization`` and
   ``user-agent`` on every request. Ours are the defaults underneath: the
-  ``x-trustgate-*`` set arrives untouched, and the two the provider also sets
+  ``x-shashu-*`` set arrives untouched, and the two the provider also sets
   are the provider's. That is why the demo passes ``api_key=`` to
   ``ChatOpenAI`` as well — it is the copy that reaches the wire.
 """
@@ -95,7 +95,7 @@ DEFAULT_BLOCK_ENCODING = "explicit"
 #: The header :data:`DEFAULT_BLOCK_ENCODING` is sent under. Lowercase, like
 #: every other header this SDK builds; HTTP header names are case-insensitive
 #: and the gateway parses them lowercased.
-BLOCK_ENCODING_HEADER = "trustgate-block-encoding"
+BLOCK_ENCODING_HEADER = "shashu-block-encoding"
 
 
 def _client_headers(
@@ -153,7 +153,7 @@ def shashu_http_client(
 ) -> httpx.Client:
     """An :class:`httpx.Client` to hand to a provider SDK's ``http_client=``.
 
-    Carries the retrieval joiner and the ``x-trustgate-*`` header set, so a
+    Carries the retrieval joiner and the ``x-shashu-*`` header set, so a
     LangChain / LlamaIndex / raw-``openai`` call made through it is attributed,
     traced and able to declare its retrieval — with nothing patched.
 
@@ -167,9 +167,9 @@ def shashu_http_client(
         api_key: the Shashu agent key, for the ``authorization`` default.
             The provider SDK sets its own per request, which wins — pass the
             key to the provider SDK as well (see the module docstring).
-        workflow_step: ``x-trustgate-workflow-step`` for every request this
+        workflow_step: ``x-shashu-workflow-step`` for every request this
             client makes.
-        source_tool_override: merged into the ``x-trustgate-source-tool``
+        source_tool_override: merged into the ``x-shashu-source-tool``
             metadata.
         session_id: the session every request joins. Minted once when omitted,
             which is what puts a whole tool loop in one session.

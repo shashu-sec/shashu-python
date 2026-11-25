@@ -41,7 +41,7 @@ def _tg_headers_subset(headers: httpx.Headers) -> dict:
     return {
         k.lower(): v
         for k, v in headers.items()
-        if k.lower().startswith("x-trustgate-")
+        if k.lower().startswith("x-shashu-")
         or k.lower().startswith("x-trustlog-")
         or k.lower() in keep
     }
@@ -94,8 +94,8 @@ async def test_async_tracer_propagates_across_await():
     await atg.aclose()
 
     req = route.calls.last.request
-    assert req.headers["x-trustgate-trace-id"] == trace_id
-    assert req.headers["x-trustgate-span-id"] == span_id
+    assert req.headers["x-shashu-trace-id"] == trace_id
+    assert req.headers["x-shashu-span-id"] == span_id
 
 
 @respx.mock

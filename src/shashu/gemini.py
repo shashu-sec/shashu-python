@@ -1,7 +1,7 @@
 """
 Shashu support for Google Gemini (google.generativeai / google-generativeai).
 
-Provides patch_google_generativeai() to inject x-trustgate-* headers so the
+Provides patch_google_generativeai() to inject x-shashu-* headers so the
 gateway can track Google LLM calls; uses context.build_shashu_headers()
 for Shadow AI detection (local_script, n8n, etc.).
 
@@ -27,9 +27,7 @@ from typing import Any
 
 from shashu._config import (
     BASE_URL_ENV,
-    BASE_URL_ENV_LEGACY,
     GEMINI_BASE_URL_ENV,
-    GEMINI_BASE_URL_ENV_LEGACY,
     is_disabled,
     optional_base_url,
 )
@@ -56,16 +54,14 @@ def _apply_google_generativeai_patch(
         base_url,
         env_vars=(
             GEMINI_BASE_URL_ENV,
-            GEMINI_BASE_URL_ENV_LEGACY,
             BASE_URL_ENV,
-            BASE_URL_ENV_LEGACY,
         ),
     )
     trustgate_headers = build_shashu_headers(workflow_step=workflow_step)
     patched: list[tuple[str, str | None]] = []
 
     # Routing is applied only when the caller named a GEMINI address explicitly.
-    # A bare TRUSTGATE_BASE_URL is still resolved (so it can be reported) but
+    # A bare SHASHU_BASE_URL is still resolved (so it can be reported) but
     # does not re-point Gemini traffic - that was the pre-existing behaviour and
     # this change is about removing the default host, not about re-routing.
     _routed_url = (
@@ -118,7 +114,7 @@ def _apply_google_generativeai_patch(
                 _orig_gc = gm.GenerativeModel.generate_content
 
                 def _patched_gc(self: Any, *args: Any, **kwargs: Any) -> Any:
-                    # Inject x-trustgate-* into request metadata where supported
+                    # Inject x-shashu-* into request metadata where supported
                     ro = kwargs.get("request_options")
                     if ro is None:
                         kwargs["request_options"] = {
@@ -166,7 +162,7 @@ def patch_google_generativeai(
 ) -> None:
     """
     Patch the Google Generative AI client (legacy google.generativeai or new
-    google.genai) so that requests include x-trustgate-* headers from
+    google.genai) so that requests include x-shashu-* headers from
     context.build_shashu_headers() (Shadow AI detection).
 
     Call once at startup. If the legacy package (google-generativeai) is
@@ -174,7 +170,7 @@ def patch_google_generativeai(
     package (google-genai) is installed, patches the Client to add headers.
     Traffic can be sent to the gateway via base_url when the gateway proxies Gemini.
 
-    A no-op when TRUSTGATE_DISABLE=1.
+    A no-op when SHASHU_DISABLE=1.
 
     .. deprecated:: 0.13.0
        It rewires another library at run time, which enterprise security review
@@ -187,7 +183,7 @@ def patch_google_generativeai(
                   client will use this URL instead of the default Google
                   endpoint. There is no Shashu default: unset means the
                   client keeps talking to Google and only gains headers.
-        workflow_step: Default x-trustgate-workflow-step for every request.
+        workflow_step: Default x-shashu-workflow-step for every request.
     """
     # Imported here rather than at module scope: shashu.patch imports this
     # module (lazily, inside patch_all), so a top-level import back would be a
@@ -204,7 +200,7 @@ def patch_google_generativeai(
 class ShashuGeminiClient:
     """
     Wrapper that sends Gemini-style requests to the Shashu gateway with
-    x-trustgate-* headers (from context.build_shashu_headers()) so the
+    x-shashu-* headers (from context.build_shashu_headers()) so the
     gateway can track and proxy Google LLM calls.
     """
 

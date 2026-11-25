@@ -168,19 +168,19 @@ def _envelope(decision: str, code: str | None = None, **blocks) -> dict:
 def _headers(decision: str, code: str | None = None, **extra: str) -> dict[str, str]:
     out = {
         "x-request-id": _ID,
-        "x-trustgate-decision": decision,
-        "x-trustgate-inspection": "input=checked;output=checked",
+        "x-shashu-decision": decision,
+        "x-shashu-inspection": "input=checked;output=checked",
         "x-should-retry": "false",
     }
     if code is not None:
-        out["x-trustgate-code"] = code
+        out["x-shashu-code"] = code
     out.update(extra)
     return out
 
 
 def _ok(decision: str, code: str | None = None, **blocks) -> dict:
     body = copy.deepcopy(_CHAT_200)
-    body["trustgate"] = _envelope(decision, code, **blocks)
+    body["shashu"] = _envelope(decision, code, **blocks)
     return body
 
 
@@ -191,7 +191,7 @@ def _refused(code: str, message: str, **blocks) -> dict:
             "type": "permission_error",
             "param": None,
             "code": code,
-            "trustgate": _envelope("refuse", code, **blocks),
+            "shashu": _envelope("refuse", code, **blocks),
         },
         "choices": [],
     }
@@ -207,9 +207,7 @@ SCENARIOS: dict[str, tuple[int, dict, dict[str, str]]] = {
         _headers(
             "not_checked",
             "attachment_uninspected",
-            **{
-                "x-trustgate-attachments": "total=2;scanned=1;not_inspected=1;blocked=0"
-            },
+            **{"x-shashu-attachments": "total=2;scanned=1;not_inspected=1;blocked=0"},
         ),
     ),
     "file_blocked": (
@@ -222,9 +220,7 @@ SCENARIOS: dict[str, tuple[int, dict, dict[str, str]]] = {
         _headers(
             "refuse",
             "file_policy",
-            **{
-                "x-trustgate-attachments": "total=1;scanned=0;not_inspected=0;blocked=1"
-            },
+            **{"x-shashu-attachments": "total=1;scanned=0;not_inspected=0;blocked=1"},
         ),
     ),
     "memory_blocked": (
@@ -237,7 +233,7 @@ SCENARIOS: dict[str, tuple[int, dict, dict[str, str]]] = {
         _headers(
             "refuse",
             "tool_policy",
-            **{"x-trustgate-memory": "writes=1;blocked=1;recalls=0;flagged=0"},
+            **{"x-shashu-memory": "writes=1;blocked=1;recalls=0;flagged=0"},
         ),
     ),
     "route_blocked": (
@@ -259,8 +255,8 @@ SCENARIOS: dict[str, tuple[int, dict, dict[str, str]]] = {
             "not_checked",
             "attachment_uninspected",
             **{
-                "x-trustgate-attachments": "total=3;scanned=1;not_inspected=1;blocked=0",
-                "x-trustgate-memory": "writes=2;blocked=0;recalls=4;flagged=1",
+                "x-shashu-attachments": "total=3;scanned=1;not_inspected=1;blocked=0",
+                "x-shashu-memory": "writes=2;blocked=0;recalls=4;flagged=1",
             },
         ),
     ),
@@ -317,9 +313,7 @@ class TestAttachments:
     def test_scanned_partial_counts_as_unverified(self):
         block = copy.deepcopy(_ATTACHMENTS_FLAGGED)
         block["scanned_partial"] = 2
-        d = decision_from(
-            {"trustgate": _envelope("not_checked", attachments=block)}, None
-        )
+        d = decision_from({"shashu": _envelope("not_checked", attachments=block)}, None)
         assert d.files_unverified == 3
 
     def test_blocked_file_and_its_findings(self):
@@ -351,9 +345,7 @@ class TestAttachments:
         _, body, headers = SCENARIOS["file_flagged"]
         headers = dict(
             headers,
-            **{
-                "x-trustgate-attachments": "total=9;scanned=9;not_inspected=0;blocked=0"
-            },
+            **{"x-shashu-attachments": "total=9;scanned=9;not_inspected=0;blocked=0"},
         )
         d = decision_from(body, headers)
         assert d.attachments.carrier == "body"
@@ -472,15 +464,15 @@ class TestTolerance:
                     "message": "m",
                     "type": "permission_error",
                     "code": "made_up_code_zz",
-                    "trustgate": _made_up_envelope(),
+                    "shashu": _made_up_envelope(),
                 }
             },
             _headers(
                 "refuse",
                 "made_up_code_zz",
                 **{
-                    "x-trustgate-attachments": "total=2;scanned=1;not_inspected=1;blocked=0;made_up=4",
-                    "x-trustgate-memory": "writes=1;blocked=1;made_up=9",
+                    "x-shashu-attachments": "total=2;scanned=1;not_inspected=1;blocked=0;made_up=4",
+                    "x-shashu-memory": "writes=1;blocked=1;made_up=9",
                 },
             ),
         )
@@ -500,14 +492,14 @@ class TestTolerance:
         env = _envelope(
             "allow", attachments="not-a-dict", memory=[1, 2], route_policy=5
         )
-        d = decision_from({"trustgate": env}, None)
+        d = decision_from({"shashu": env}, None)
         assert d.attachments is None
         assert d.memory is None
         assert d.route_policy is None
         env = _envelope(
             "allow", attachments={"total": "two", "items": ["x", None, {"state": 3}]}
         )
-        d = decision_from({"trustgate": env}, None)
+        d = decision_from({"shashu": env}, None)
         assert d.attachments.total == 0
         (item,) = d.attachments.items
         assert item.state is AttachmentState.UNKNOWN
@@ -519,8 +511,8 @@ class TestTolerance:
             _headers(
                 "allow",
                 **{
-                    "x-trustgate-attachments": "total=;scanned=x;;=3",
-                    "x-trustgate-memory": "nonsense",
+                    "x-shashu-attachments": "total=;scanned=x;;=3",
+                    "x-shashu-memory": "nonsense",
                 },
             ),
         )
@@ -536,7 +528,7 @@ class TestTolerance:
                 "message": "m",
                 "type": "permission_error",
                 "code": "made_up_code_zz",
-                "trustgate": _made_up_envelope(),
+                "shashu": _made_up_envelope(),
             }
         }
         mock_gateway.respond_with = (403, body)

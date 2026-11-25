@@ -8,8 +8,8 @@ same treatment as shipped code: it is imported and RUN here, against
 Two claims, and neither is satisfied by reading SDK internals:
 
 1. **The gateway RECEIVED the retrieval.** Asserted off the request body the
-   mock actually parsed — ``trustgate_metadata.rag_context`` — not off the bus,
-   not off a transport, not off anything inside ``trustgate``. A declaration
+   mock actually parsed — ``shashu_metadata.rag_context`` — not off the bus,
+   not off a transport, not off anything inside ``shashu``. A declaration
    that reached the joiner and not the wire would pass an internals check and
    fail a customer.
 2. **Each of the three moments produced its line.** Asserted on captured
@@ -57,18 +57,18 @@ def _clean_bus():
 
 
 _ALLOW = {
-    "x-trustgate-decision": "allow",
-    "x-trustgate-code": "clean",
+    "x-shashu-decision": "allow",
+    "x-shashu-code": "clean",
     "x-request-id": "req-allow",
 }
 _ALTERED = {
-    "x-trustgate-decision": "allow_altered",
-    "x-trustgate-code": "pii_masked",
+    "x-shashu-decision": "allow_altered",
+    "x-shashu-code": "pii_masked",
     "x-request-id": "req-altered",
 }
 _BLOCK_HEADERS = {
-    "x-trustgate-decision": "block",
-    "x-trustgate-code": "prompt_injection_detected",
+    "x-shashu-decision": "block",
+    "x-shashu-code": "prompt_injection_detected",
     "x-request-id": "req-block",
 }
 
@@ -123,7 +123,7 @@ _BLOCK_BODY = {
         "message": "Blocked by Shashu policy.",
         "type": "invalid_request_error",
         "code": "prompt_injection_detected",
-        "trustgate": {
+        "shashu": {
             "decision": "block",
             "code": "prompt_injection_detected",
             "id": "req-block",
@@ -176,7 +176,7 @@ def test_the_demo_runs_end_to_end(mock_gateway, demo, capsys):
         r.rag_context for r in mock_gateway.requests if r.rag_context is not None
     ]
     assert declared, (
-        "no request reaching the gateway carried trustgate_metadata.rag_context; "
+        "no request reaching the gateway carried shashu_metadata.rag_context; "
         "the agent's tool declared a retrieval that never left the process"
     )
     context = declared[0]
@@ -186,21 +186,21 @@ def test_the_demo_runs_end_to_end(mock_gateway, demo, capsys):
     assert context["query"] == "What is the handbook policy on expenses?"
 
     # --- and the attribution the audit screen indexes on --------------------
-    traces = {r.headers["x-trustgate-trace-id"] for r in mock_gateway.requests}
-    sessions = {r.headers["x-trustgate-session-id"] for r in mock_gateway.requests}
+    traces = {r.headers["x-shashu-trace-id"] for r in mock_gateway.requests}
+    sessions = {r.headers["x-shashu-session-id"] for r in mock_gateway.requests}
     assert len(traces) == 1, "the agent's hops did not share one trace"
     assert len(sessions) == 1, "the agent's hops did not land in one session"
     assert printed[0] == f"trace id: {traces.pop()}"
-    assert {r.headers["trustgate-block-encoding"] for r in mock_gateway.requests} == {
+    assert {r.headers["shashu-block-encoding"] for r in mock_gateway.requests} == {
         "explicit"
     }
     # The encoding above only means something because the version is declared
     # too: absent it, the gateway serves `legacy` and reads no encoding at all
     # (core/app/contract/version.py:128 and :143), so moment 3 would arrive as
     # a 200 and print an answer instead of "blocked".
-    assert {r.headers["trustgate-version"] for r in mock_gateway.requests} == {
+    assert {r.headers["shashu-version"] for r in mock_gateway.requests} == {
         "2026-09-01"
     }
-    assert {r.headers["x-trustgate-workflow-step"] for r in mock_gateway.requests} == {
+    assert {r.headers["x-shashu-workflow-step"] for r in mock_gateway.requests} == {
         "LangChain_Agent"
     }

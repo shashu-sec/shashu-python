@@ -14,7 +14,7 @@ that changes any of them fails here rather than at a customer:
    caller holds is an ``AIMessage``, not our dict and not our error. There is
    nothing on it for the 0.14.0 reader to read.
 2. **The BODY carrier does not survive.** ``openai`` keeps the unknown
-   top-level ``trustgate`` object on ``ChatCompletion.model_extra`` — asserted
+   top-level ``shashu`` object on ``ChatCompletion.model_extra`` — asserted
    below, so the claim is measured, not assumed — but LangChain's
    ``_create_chat_result`` builds ``response_metadata`` from a fixed key list
    (``token_usage``, ``model_provider``, ``model_name``,
@@ -71,10 +71,10 @@ def _envelope_headers(
     decision: str, code: str, request_id: str = "req-1"
 ) -> dict[str, str]:
     return {
-        "x-trustgate-decision": decision,
-        "x-trustgate-code": code,
+        "x-shashu-decision": decision,
+        "x-shashu-code": code,
         "x-request-id": request_id,
-        "x-trustgate-inspection": "input=checked;output=skipped",
+        "x-shashu-inspection": "input=checked;output=skipped",
     }
 
 
@@ -106,7 +106,7 @@ def test_openai_keeps_the_body_envelope_but_langchain_drops_it(mock_gateway):
         "code": "pii_masked",
         "altered": {"pii": 2},
     }
-    body = {**_ANSWER, "trustgate": envelope}
+    body = {**_ANSWER, "shashu": envelope}
     mock_gateway.responder = lambda request: (
         200,
         body,
@@ -117,19 +117,19 @@ def test_openai_keeps_the_body_envelope_but_langchain_drops_it(mock_gateway):
     raw = openai.OpenAI(
         base_url=f"{mock_gateway.url}/v1", api_key="tg_sk_test", max_retries=0
     ).chat.completions.create(model="m", messages=[{"role": "user", "content": "hi"}])
-    assert raw.model_extra["trustgate"] == envelope
+    assert raw.model_extra["shashu"] == envelope
 
     # ...and LangChain does not hand it to the caller.
     message = _chat(mock_gateway).invoke("hi")
-    assert "trustgate" not in message.response_metadata
-    assert "trustgate" not in message.additional_kwargs
+    assert "shashu" not in message.response_metadata
+    assert "shashu" not in message.additional_kwargs
 
 
 def test_the_0_14_0_reader_cannot_read_an_aimessage(mock_gateway):
     """Why a new entry point was needed at all: the old one returns nothing here."""
     mock_gateway.responder = lambda request: (
         200,
-        {**_ANSWER, "trustgate": {"decision": "allow"}},
+        {**_ANSWER, "shashu": {"decision": "allow"}},
         _envelope_headers("allow", "clean"),
     )
     message = _chat(mock_gateway).invoke("hi")
@@ -144,7 +144,7 @@ def test_the_header_carrier_arrives_whole(mock_gateway):
     )
     message = _chat(mock_gateway).invoke("hi")
     headers = message.response_metadata["headers"]
-    assert headers["x-trustgate-decision"] == "allow"
+    assert headers["x-shashu-decision"] == "allow"
     assert headers["x-request-id"] == "req-1"
 
 
@@ -196,7 +196,7 @@ def test_an_errored_decision_is_readable_from_the_raised_error(
                 "message": "Shashu said so.",
                 "type": "invalid_request_error",
                 "code": "dlp_ssn_detected",
-                "trustgate": {
+                "shashu": {
                     "decision": decision,
                     "code": "dlp_ssn_detected",
                     "id": "req-err",
@@ -274,7 +274,7 @@ def _block_gateway(mock_gateway, *, headers: bool):
                 "message": "Blocked by Shashu policy.",
                 "type": "invalid_request_error",
                 "code": "dlp_ssn_detected",
-                "trustgate": envelope,
+                "shashu": envelope,
             }
         },
         _envelope_headers("block", "dlp_ssn_detected", request_id="req-blk")
@@ -303,7 +303,7 @@ def test_is_trustgate_block_on_the_real_error_with_the_body_carrier_alone(mock_g
         _chat(mock_gateway).invoke("my ssn is 123-45-6789")
 
     err = excinfo.value
-    assert err.body["trustgate"]["decision"] == "block", "the harness sent no envelope"
+    assert err.body["shashu"]["decision"] == "block", "the harness sent no envelope"
     assert is_shashu_block(err) is True
     read = shashu_decision(err)
     assert read is not None and read.decision == "block"
@@ -317,7 +317,7 @@ def test_an_unrecognised_decision_on_the_real_error_is_still_a_block(mock_gatewa
         {
             "error": {
                 "message": "?",
-                "trustgate": {"decision": "quarantined_pending_review"},
+                "shashu": {"decision": "quarantined_pending_review"},
             }
         },
         {},
@@ -340,7 +340,7 @@ def test_the_client_asks_for_the_explicit_block_encoding(mock_gateway):
     mock_gateway.responder = lambda request: (200, _ANSWER, {})
     _chat(mock_gateway).invoke("hi")
 
-    assert mock_gateway.only.headers["trustgate-block-encoding"] == "explicit"
+    assert mock_gateway.only.headers["shashu-block-encoding"] == "explicit"
 
 
 def test_the_caller_can_override_the_block_encoding(mock_gateway):
@@ -353,7 +353,7 @@ def test_the_caller_can_override_the_block_encoding(mock_gateway):
         max_retries=0,
     )
     llm.invoke("hi")
-    assert mock_gateway.only.headers["trustgate-block-encoding"] == "legacy"
+    assert mock_gateway.only.headers["shashu-block-encoding"] == "legacy"
 
 
 def test_the_caller_can_send_no_block_encoding_at_all(mock_gateway):
@@ -366,7 +366,7 @@ def test_the_caller_can_send_no_block_encoding_at_all(mock_gateway):
         max_retries=0,
     )
     llm.invoke("hi")
-    assert "trustgate-block-encoding" not in mock_gateway.only.headers
+    assert "shashu-block-encoding" not in mock_gateway.only.headers
 
 
 # --- 6. THE REQUEST IS ATTRIBUTED ------------------------------------------
@@ -381,12 +381,7 @@ def test_every_hop_carries_one_trace_and_one_session(mock_gateway):
     llm.invoke("second")
 
     first, second = mock_gateway.requests
-    assert (
-        first.headers["x-trustgate-trace-id"] == second.headers["x-trustgate-trace-id"]
-    )
-    assert (
-        first.headers["x-trustgate-session-id"]
-        == second.headers["x-trustgate-session-id"]
-    )
-    assert first.headers["x-trustgate-source"] == "local_script"
-    assert json.loads(first.headers["x-trustgate-source-tool"])
+    assert first.headers["x-shashu-trace-id"] == second.headers["x-shashu-trace-id"]
+    assert first.headers["x-shashu-session-id"] == second.headers["x-shashu-session-id"]
+    assert first.headers["x-shashu-source"] == "local_script"
+    assert json.loads(first.headers["x-shashu-source-tool"])

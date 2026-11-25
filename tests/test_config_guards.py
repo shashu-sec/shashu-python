@@ -91,7 +91,7 @@ def test_unset_address_raises_config_error(openai_init: dict) -> None:
         patch_openai()
 
     message = str(exc.value)
-    assert "TRUSTGATE_BASE_URL" in message
+    assert "SHASHU_BASE_URL" in message
     assert "base_url" in message
 
 
@@ -122,8 +122,8 @@ def test_patch_anthropic_raises_and_names_the_env_var() -> None:
     with pytest.raises(ShashuConfigError) as exc:
         patch_anthropic()
 
-    assert "TRUSTGATE_BASE_URL" in str(exc.value)
-    assert "TRUSTGATE_ANTHROPIC_BASE_URL" in str(exc.value)
+    assert "SHASHU_BASE_URL" in str(exc.value)
+    assert "SHASHU_ANTHROPIC_BASE_URL" in str(exc.value)
 
 
 def test_patch_anthropic_is_a_noop_without_the_package() -> None:
@@ -138,7 +138,7 @@ def test_patch_anthropic_is_a_noop_without_the_package() -> None:
 def test_blank_env_var_is_not_an_address(
     monkeypatch: pytest.MonkeyPatch, openai_init: dict
 ) -> None:
-    monkeypatch.setenv("TRUSTGATE_BASE_URL", "   ")
+    monkeypatch.setenv("SHASHU_BASE_URL", "   ")
     with pytest.raises(ShashuConfigError):
         patch_openai()
 
@@ -151,7 +151,7 @@ def test_blank_env_var_is_not_an_address(
 def test_explicit_argument_wins_over_env(
     monkeypatch: pytest.MonkeyPatch, openai_init: dict
 ) -> None:
-    monkeypatch.setenv("TRUSTGATE_BASE_URL", "https://from-env.invalid")
+    monkeypatch.setenv("SHASHU_BASE_URL", "https://from-env.invalid")
     patch_openai(base_url="https://from-argument.invalid")
     _construct_openai()
 
@@ -161,7 +161,7 @@ def test_explicit_argument_wins_over_env(
 def test_env_var_used_when_no_argument(
     monkeypatch: pytest.MonkeyPatch, openai_init: dict
 ) -> None:
-    monkeypatch.setenv("TRUSTGATE_BASE_URL", "https://from-env.invalid")
+    monkeypatch.setenv("SHASHU_BASE_URL", "https://from-env.invalid")
     patch_openai()
     _construct_openai()
 
@@ -169,7 +169,7 @@ def test_env_var_used_when_no_argument(
 
 
 # --------------------------------------------------------------------------- #
-# 4. TRUSTGATE_DISABLE=1 — the kill switch
+# 4. SHASHU_DISABLE=1 — the kill switch
 # --------------------------------------------------------------------------- #
 
 
@@ -180,7 +180,7 @@ def test_disable_makes_patch_all_a_noop(
     client is left exactly as it was."""
     import openai
 
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
     before = openai.OpenAI.__init__
 
     assert patch_all() is None
@@ -196,7 +196,7 @@ def test_disable_also_no_ops_the_individual_patchers(
 ) -> None:
     import openai
 
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
     before = openai.OpenAI.__init__
 
     patch_openai(base_url="https://explicit.invalid")
@@ -208,7 +208,7 @@ def test_disable_also_no_ops_the_individual_patchers(
 def test_disable_emits_no_startup_line(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, openai_init: dict
 ) -> None:
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
     with caplog.at_level(logging.INFO, logger="shashu"):
         patch_all()
 
@@ -223,8 +223,8 @@ def test_disable_emits_no_startup_line(
 def test_startup_line_is_emitted_once_and_carries_no_credential(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, openai_init: dict
 ) -> None:
-    monkeypatch.setenv("TRUSTGATE_API_KEY", "tg_sk_secret_value_do_not_log")
-    monkeypatch.setenv("TRUSTGATE_BASE_URL", "https://gw.invalid")
+    monkeypatch.setenv("SHASHU_API_KEY", "tg_sk_secret_value_do_not_log")
+    monkeypatch.setenv("SHASHU_BASE_URL", "https://gw.invalid")
 
     with caplog.at_level(logging.INFO, logger="shashu"):
         patch_all()
@@ -246,7 +246,7 @@ def test_startup_line_is_info_not_print(
     capsys: pytest.CaptureFixture,
     openai_init: dict,
 ) -> None:
-    monkeypatch.setenv("TRUSTGATE_BASE_URL", "https://gw.invalid")
+    monkeypatch.setenv("SHASHU_BASE_URL", "https://gw.invalid")
     with caplog.at_level(logging.INFO, logger="shashu"):
         patch_openai()
 
@@ -268,7 +268,7 @@ def test_telemetry_has_no_default_address(monkeypatch: pytest.MonkeyPatch) -> No
     tracer_mod = import_module("shashu.tracer")
 
     monkeypatch.setitem(tracer_mod._config, "gateway_url", None)
-    monkeypatch.setenv("TRUSTGATE_API_KEY", "tg_sk_not_a_real_key")
+    monkeypatch.setenv("SHASHU_API_KEY", "tg_sk_not_a_real_key")
 
     _api_key, gateway_url = tracer_mod._get_flush_config()
     assert gateway_url is None
@@ -286,9 +286,9 @@ def test_telemetry_flush_is_disabled_by_the_kill_switch(
     # the module globals this test reaches for.
     tracer_mod = import_module("shashu.tracer")
 
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
-    monkeypatch.setenv("TRUSTGATE_API_KEY", "tg_sk_not_a_real_key")
-    monkeypatch.setenv("TRUSTGATE_BASE_URL", "https://gw.invalid")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_API_KEY", "tg_sk_not_a_real_key")
+    monkeypatch.setenv("SHASHU_BASE_URL", "https://gw.invalid")
     monkeypatch.setattr(tracer_mod, "_span_buffer", [{"span_id": "s1"}])
 
     tracer_mod._flush_spans()
@@ -303,7 +303,7 @@ def test_disabled_tracer_records_no_spans(monkeypatch: pytest.MonkeyPatch) -> No
     # the module globals this test reaches for.
     tracer_mod = import_module("shashu.tracer")
 
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
     monkeypatch.setattr(tracer_mod, "_span_buffer", [])
 
     with tracer_mod.tracer.span("unit-test-span"):

@@ -11,7 +11,7 @@ support it yet. What was established, from the gateway repo:
   out: the gateway's own per-request ``request_id`` "is bound per request but
   written to no table". So ``x-request-id`` is constant across a tool loop.
 * The one per-request header the gateway does send is
-  ``x-trustgate-request-id`` (``core/app/middleware/trace_context.py:145``) —
+  ``x-shashu-request-id`` (``core/app/middleware/trace_context.py:145``) —
   and it is the value helpers.py names as resolving to nothing. ``audit_log``
   confirms it: no ``request_id`` column, and the per-request key is
   ``transaction_id`` (``core/app/database.py:684``), which is emitted on NO
@@ -63,15 +63,15 @@ def test_two_hops_of_one_session_differ_by_request_id_and_share_the_trace(mock_g
         # The gateway echoes the SDK's own trace header (trace_context.py:150)
         # and mints a per-request id (line 145). x-request-id is the envelope's
         # id, which is the TRACE id (helpers.py:198) — constant, on purpose.
-        trace = request.headers["x-trustgate-trace-id"]
+        trace = request.headers["x-shashu-trace-id"]
         return (
             200,
             _ANSWER,
             {
-                "x-trustgate-decision": "allow",
-                "x-trustgate-inspection": "input=checked;output=checked",
-                "x-trustgate-request-id": next(hops),
-                "x-trustgate-trace-id": trace,
+                "x-shashu-decision": "allow",
+                "x-shashu-inspection": "input=checked;output=checked",
+                "x-shashu-request-id": next(hops),
+                "x-shashu-trace-id": trace,
                 "x-request-id": trace,
             },
         )
@@ -115,8 +115,8 @@ def test_request_id_is_absent_rather_than_invented_when_the_header_is_not_sent(
         200,
         _ANSWER,
         {
-            "x-trustgate-decision": "allow",
-            "x-trustgate-inspection": "input=checked;output=checked",
+            "x-shashu-decision": "allow",
+            "x-shashu-inspection": "input=checked;output=checked",
             "x-request-id": "trace-only",
         },
     )

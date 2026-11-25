@@ -57,10 +57,10 @@ class _ChatCompletions:
         Create a chat completion (OpenAI-compatible signature).
 
         Forwards model, messages, temperature, etc. to the Shashu gateway
-        and injects x-trustgate-* headers automatically.
+        and injects x-shashu-* headers automatically.
 
         Optional Shashu context:
-            workflow_step: Set x-trustgate-workflow-step for this request
+            workflow_step: Set x-shashu-workflow-step for this request
                 (e.g. 'Data_Extraction', 'Final_Summary' for Gantt visibility).
             source_tool_override: Dict merged into source_tool metadata
                 (e.g. {"step_name": "extract"}).
@@ -138,7 +138,7 @@ class Shashu:
         # call (that FORWARDS the captured inbound caller); used by
         # build_invocation_headers() to stamp caller = self when THIS agent invokes a
         # downstream agent. Seeded by the explicit option and refreshed from each
-        # gateway response's x-trustgate-agent-id header. Advisory lineage only —
+        # gateway response's x-shashu-agent-id header. Advisory lineage only —
         # NEVER treated as an auth credential.
         self._agent_id = agent_id
         # None disables retries; omission uses the conservative default policy.
@@ -170,7 +170,7 @@ class Shashu:
         """Request headers: Shashu context + Authorization Bearer (primary auth).
 
         The gateway call FORWARDS the captured inbound caller (the upstream invoker)
-        as x-trustgate-caller-agent-id — this agent's own id is NOT sent here
+        as x-shashu-caller-agent-id — this agent's own id is NOT sent here
         (ADR-007 §4.1). Use :meth:`build_invocation_headers` to stamp caller = self
         when invoking a downstream agent.
         """
@@ -200,7 +200,7 @@ class Shashu:
         if not self._agent_id:
             raise ValueError(
                 "self agent id is unknown — set the agent_id option or make one gateway "
-                "call first so the x-trustgate-agent-id response header can seed it."
+                "call first so the x-shashu-agent-id response header can seed it."
             )
         return build_invocation_headers(
             caller_agent_id=self._agent_id,
@@ -210,12 +210,12 @@ class Shashu:
         )
 
     def _capture_agent_id(self, response: httpx.Response) -> None:
-        """Cache this agent's own id from the gateway's x-trustgate-agent-id
+        """Cache this agent's own id from the gateway's x-shashu-agent-id
         response header (delivered by WP-A2A-1 P3). Used to populate
-        x-trustgate-caller-agent-id on subsequent A2A hops. NEVER an auth
+        x-shashu-caller-agent-id on subsequent A2A hops. NEVER an auth
         credential — advisory lineage only. Fail-soft: never raises."""
         try:
-            aid = response.headers.get("x-trustgate-agent-id")
+            aid = response.headers.get("x-shashu-agent-id")
         except Exception:
             return
         if aid:

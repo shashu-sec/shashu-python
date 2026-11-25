@@ -6,7 +6,7 @@ Three files, all copies, each governing something different.
 retrieval functions and no third, the argument order, and the config surface
 including the verbatim "no gateway address" error;
 `decision-envelope.v1.md` governs what the SDK **reads back** — the six
-decisions, the body key and the `x-trustgate-*` header names. A change can be
+decisions, the body key and the `x-shashu-*` header names. A change can be
 legal under one and forbidden by another.
 
 `decision-envelope.v1.md` was vendored on 2026-09-08 from the gateway's
@@ -79,7 +79,7 @@ contract in the gateway repo is responsible for refreshing the four SDK copies.
 
 * Taken from `origin/main` of the gateway repo on 2026-09-05
 * `sha256` of the copy, byte for byte identical to the source at that commit:
-  `8c9729f6c243061710387d63f8f43301bb2472abffdf3aa2808979dce6305b26`
+  `25894f3aedbfe96e7e1cdd12ab56d1a316eed8b8fb4dcad603ed4c0d67574fee`
 
 To refresh it: copy the gateway file in verbatim, update the digest above and
 in the test, and re-run the suite — the payloads the SDK builds are validated

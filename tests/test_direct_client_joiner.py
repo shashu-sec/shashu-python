@@ -3,7 +3,7 @@
 Before this file, the joining transport was mounted by ``patch_openai`` /
 ``patch_anthropic`` and by nothing else, so a customer following the lead
 integration (``Shashu(base_url=..., api_key="k")``) could call ``declare_retrieval()``
-and send a request that carried no ``trustgate_metadata`` at all. The product
+and send a request that carried no ``shashu_metadata`` at all. The product
 exists to see what was bound into a prompt; the recommended integration could
 not declare it.
 
@@ -181,7 +181,7 @@ def test_declaration_reaches_only_the_next_request_sync(mock_gateway):
 
     first, second = mock_gateway.requests
     assert first.rag_context is not None
-    assert second.trustgate_metadata is None, "the declaration outlived its request"
+    assert second.shashu_metadata is None, "the declaration outlived its request"
 
 
 async def test_declaration_reaches_only_the_next_request_async(mock_gateway):
@@ -192,7 +192,7 @@ async def test_declaration_reaches_only_the_next_request_async(mock_gateway):
 
     first, second = mock_gateway.requests
     assert first.rag_context is not None
-    assert second.trustgate_metadata is None, "the declaration outlived its request"
+    assert second.shashu_metadata is None, "the declaration outlived its request"
 
 
 # --- 4. EXPLICIT BEATS AMBIENT ---------------------------------------------
@@ -224,9 +224,9 @@ def test_the_losing_ambient_declaration_is_discarded_not_deferred(mock_gateway):
         tg.chat.completions.create(**_BODY)
 
     _, second = mock_gateway.requests
-    assert second.trustgate_metadata is None, (
-        "the ambient declaration that lost to an explicit one turned up on the next call"
-    )
+    assert (
+        second.shashu_metadata is None
+    ), "the ambient declaration that lost to an explicit one turned up on the next call"
 
 
 async def test_explicit_rag_context_wins_over_the_ambient_declaration_async(
@@ -264,9 +264,9 @@ def test_ambiguous_ambient_state_sends_nothing_rather_than_merging(mock_gateway)
         declare_retrieval([_Unreadable(), _Unreadable()], corpus="handbook")
         tg.chat.completions.create(**_BODY)
 
-    assert mock_gateway.only.trustgate_metadata is None, (
-        "an unreadable declaration was merged into something sendable"
-    )
+    assert (
+        mock_gateway.only.shashu_metadata is None
+    ), "an unreadable declaration was merged into something sendable"
 
 
 def test_an_unreadable_declaration_does_not_borrow_the_previous_one(mock_gateway):
@@ -283,7 +283,7 @@ def test_an_unreadable_declaration_does_not_borrow_the_previous_one(mock_gateway
 
     first, second = mock_gateway.requests
     assert first.rag_context is not None
-    assert second.trustgate_metadata is None
+    assert second.shashu_metadata is None
 
 
 # --- 6. THE CONTRACT'S CAPS ------------------------------------------------
@@ -351,7 +351,7 @@ def test_a_caller_supplied_transport_is_not_overridden(mock_gateway):
     assert seen, "the caller's transport was replaced"
     # Their transport does not join, so nothing is attached — and the bus is
     # NOT consumed by a transport that never ran the joiner.
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 async def test_a_caller_supplied_async_transport_is_not_overridden(mock_gateway):

@@ -3,7 +3,7 @@
 FIX 1. Measured against a live gateway by the adapter team and re-proved here
 against ``tests/mock_gateway.py`` standing in for it: our client asked for a
 block ENCODING and never said which contract VERSION it spoke. The gateway's
-``core/app/contract/version.py:128`` resolves an absent ``trustgate-version``
+``core/app/contract/version.py:128`` resolves an absent ``shashu-version``
 header to :data:`CONTRACT_LEGACY`, and ``resolve_encoding`` (same file, line
 143) returns early for legacy — so the encoding header we did send was read and
 then discarded, and the block came back as a 200 that nothing raises on.
@@ -65,7 +65,7 @@ _CONTRACT_BLOCK = {
     "error": {
         "message": "This request was blocked by policy.",
         "type": "content_filter",
-        "trustgate": {
+        "shashu": {
             "decision": "block",
             "code": "dlp",
             "retryable": False,
@@ -116,10 +116,10 @@ def _blocking_gateway(gateway):
 
     def responder(request):
         version = request.headers.get(CONTRACT_VERSION_HEADER, "legacy")
-        encoding = request.headers.get("trustgate-block-encoding", "explicit")
+        encoding = request.headers.get("shashu-block-encoding", "explicit")
         if version == "legacy" or encoding == "compatible":
-            return (200, _LEGACY_BLOCK, {"x-trustgate-decision": "block"})
-        return (400, _CONTRACT_BLOCK, {"x-trustgate-decision": "block"})
+            return (200, _LEGACY_BLOCK, {"x-shashu-decision": "block"})
+        return (400, _CONTRACT_BLOCK, {"x-shashu-decision": "block"})
 
     gateway.responder = responder
     return gateway
@@ -137,7 +137,7 @@ def test_the_client_declares_the_contract_version_by_default(mock_gateway):
     assert (
         mock_gateway.only.headers[CONTRACT_VERSION_HEADER] == DEFAULT_CONTRACT_VERSION
     )
-    assert CONTRACT_VERSION_HEADER == "trustgate-version"
+    assert CONTRACT_VERSION_HEADER == "shashu-version"
     assert DEFAULT_CONTRACT_VERSION == "2026-09-01"
 
 

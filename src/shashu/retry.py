@@ -43,6 +43,7 @@ Pass ``retry_policy=RetryPolicy(...)`` to a client to customize, or
 from __future__ import annotations
 
 import asyncio
+import random
 import time
 from dataclasses import dataclass
 from typing import Awaitable, Callable, Optional, Tuple
@@ -50,6 +51,27 @@ from typing import Awaitable, Callable, Optional, Tuple
 import httpx
 
 from shashu.exceptions import gateway_retry_after
+
+
+def _truthy_header(value: str | None) -> bool:
+    return (value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def gateway_says_busy_retry(response: httpx.Response) -> bool:
+    """True when the gateway invited a retry on a busy 429 or 503.
+
+    Invitation is ``x-should-retry: true`` and/or a ``Retry-After`` (or body
+    ``retry_after_seconds``). Other statuses are never busy-retries. This is
+    independent of the one-shot ``pass_expired`` retry in
+    :mod:`shashu._credential`: that path only sees HTTP 401 with that code,
+    so the two cannot stack.
+    """
+    if response.status_code not in (429, 503):
+        return False
+    if _truthy_header(response.headers.get("x-should-retry")):
+        return True
+    return gateway_retry_after(response) is not None
+
 
 # Connection-level exceptions worth retrying (the request never got a response).
 _CONNECTION_EXCEPTIONS: Tuple[type[BaseException], ...] = (
@@ -68,12 +90,16 @@ class RetryPolicy:
     backoff_max_seconds: float = 30.0
     retry_on_connection_errors: bool = True
     retry_on_429: bool = True
-    # Off by default — the gateway already retries provider 5xx.
+    # Off by default — the gateway already retries provider 5xx. A 503 that
+    # carries a busy invitation is retried separately (see
+    # :meth:`should_retry_response`).
     retry_on_5xx: bool = False
     # Hard exclusions — never retry these, even if a flag above would allow it.
     never_retry_status: Tuple[int, ...] = (400, 401, 403, 404)
-    # If True, ignore the Retry-After header on 429 and use exponential backoff.
+    # If True, ignore the Retry-After header on 429/503 and use exponential backoff.
     ignore_retry_after: bool = False
+    # Extra wait as a fraction of the chosen delay (0–20% by default).
+    jitter_fraction: float = 0.2
 
     def should_retry_status(self, status: int) -> bool:
         """Whether an HTTP status is retryable under this policy.
@@ -87,6 +113,8 @@ class RetryPolicy:
             return False
         if status == 429:
             return self.retry_on_429
+        if status == 503:
+            return True
         if 500 <= status <= 599:
             return self.retry_on_5xx
         return False
@@ -94,38 +122,49 @@ class RetryPolicy:
     def should_retry_response(self, response: httpx.Response) -> bool:
         """Whether this specific response may be retried.
 
-        The status gate first, then the permanence check: a 429 is retried only
-        when the gateway named a time to come back. See the module docstring —
-        retrying the identical-request breaker refreshes the window that is
-        blocking you.
+        Busy 429/503: only when the gateway invited the retry. Other 5xx: only
+        when ``retry_on_5xx`` is on. A 429 with no invitation is the
+        identical-request breaker — retrying it refreshes the window.
         """
-        if not self.should_retry_status(response.status_code):
+        status = response.status_code
+        if status in self.never_retry_status:
             return False
-        if response.status_code == 429:
-            return gateway_retry_after(response) is not None
+        if status in (429, 503):
+            if status == 429 and not self.retry_on_429:
+                return False
+            return gateway_says_busy_retry(response)
+        if not self.should_retry_status(status):
+            return False
         return True
 
     def _exponential(self, attempt: int) -> float:
         return min(self.backoff_max_seconds, self.backoff_base_seconds * (2**attempt))
 
+    def _with_jitter(self, seconds: float) -> float:
+        capped = min(self.backoff_max_seconds, seconds)
+        if self.jitter_fraction <= 0:
+            return capped
+        return min(
+            self.backoff_max_seconds,
+            capped * (1.0 + random.random() * self.jitter_fraction),
+        )
+
     def delay_for(self, attempt: int, response: Optional[httpx.Response]) -> float:
         """Seconds to wait before the next attempt (``attempt`` is 0-indexed).
 
-        On a 429 with a ``Retry-After`` header (and ``ignore_retry_after`` False),
-        honors that value (capped at ``backoff_max_seconds``); otherwise uses
-        exponential backoff ``backoff_base_seconds * 2**attempt`` (also capped).
+        On a busy 429/503 with ``Retry-After`` (and ``ignore_retry_after``
+        False), honors that value plus jitter, capped at
+        ``backoff_max_seconds``. Otherwise exponential backoff with jitter.
         """
         if (
             response is not None
-            and response.status_code == 429
+            and response.status_code in (429, 503)
             and not self.ignore_retry_after
         ):
-            # Header or body — the token bucket sends both, and this is the
-            # same read that authorized the retry in the first place.
             retry_after = gateway_retry_after(response)
             if retry_after is not None:
-                return min(self.backoff_max_seconds, retry_after)
-        return self._exponential(attempt)
+                return self._with_jitter(retry_after)
+        return self._with_jitter(self._exponential(attempt))
 
 
 class _UseDefault:

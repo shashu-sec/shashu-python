@@ -182,7 +182,7 @@ def test_declaration_reaches_only_the_next_request_sync(mock_gateway):
 
     first, second = mock_gateway.requests
     assert first.rag_context is not None
-    assert second.trustgate_metadata is None, "the declaration outlived its request"
+    assert second.shashu_metadata is None, "the declaration outlived its request"
 
 
 async def test_declaration_reaches_only_the_next_request_async(mock_gateway):
@@ -193,7 +193,7 @@ async def test_declaration_reaches_only_the_next_request_async(mock_gateway):
 
     first, second = mock_gateway.requests
     assert first.rag_context is not None
-    assert second.trustgate_metadata is None, "the declaration outlived its request"
+    assert second.shashu_metadata is None, "the declaration outlived its request"
 
 
 # --- 4. EXPLICIT BEATS AMBIENT ---------------------------------------------
@@ -233,9 +233,9 @@ def test_the_losing_ambient_declaration_is_discarded_not_deferred(mock_gateway):
         client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
     _, second = mock_gateway.requests
-    assert second.trustgate_metadata is None, (
-        "the ambient declaration that lost to an explicit one turned up on the next call"
-    )
+    assert (
+        second.shashu_metadata is None
+    ), "the ambient declaration that lost to an explicit one turned up on the next call"
 
 
 async def test_explicit_rag_context_wins_over_the_ambient_declaration_async(
@@ -296,9 +296,9 @@ def test_ambiguous_ambient_state_sends_nothing_rather_than_merging(mock_gateway)
         declare_retrieval([_Unreadable(), _Unreadable()], corpus="handbook")
         client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
-    assert mock_gateway.only.trustgate_metadata is None, (
-        "an unreadable declaration was merged into something sendable"
-    )
+    assert (
+        mock_gateway.only.shashu_metadata is None
+    ), "an unreadable declaration was merged into something sendable"
 
 
 def test_an_unreadable_declaration_does_not_borrow_the_previous_one(mock_gateway):
@@ -315,7 +315,7 @@ def test_an_unreadable_declaration_does_not_borrow_the_previous_one(mock_gateway
 
     first, second = mock_gateway.requests
     assert first.rag_context is not None
-    assert second.trustgate_metadata is None
+    assert second.shashu_metadata is None
 
 
 # --- 6. THE HEADERS, AND A CALLER-SUPPLIED TRANSPORT ------------------------
@@ -326,12 +326,12 @@ def test_the_factory_client_carries_the_context_headers(mock_gateway):
         client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
     headers = mock_gateway.only.headers
-    assert headers["x-trustgate-source"] == "local_script"
-    assert headers["x-trustgate-trace-id"]
-    assert headers["x-trustgate-session-id"]
-    assert headers["x-trustgate-workflow-step"] == "Research"
+    assert headers["x-shashu-source"] == "local_script"
+    assert headers["x-shashu-trace-id"]
+    assert headers["x-shashu-session-id"]
+    assert headers["x-shashu-workflow-step"] == "Research"
     assert headers["authorization"] == "Bearer tg_sk_test"
-    assert json.loads(headers["x-trustgate-source-tool"])
+    assert json.loads(headers["x-shashu-source-tool"])
     assert headers[BLOCK_ENCODING_HEADER] == DEFAULT_BLOCK_ENCODING
 
 
@@ -342,8 +342,8 @@ def test_one_client_is_one_session_and_one_trace(mock_gateway):
         for _ in range(3):
             client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
-    traces = {r.headers["x-trustgate-trace-id"] for r in mock_gateway.requests}
-    sessions = {r.headers["x-trustgate-session-id"] for r in mock_gateway.requests}
+    traces = {r.headers["x-shashu-trace-id"] for r in mock_gateway.requests}
+    sessions = {r.headers["x-shashu-session-id"] for r in mock_gateway.requests}
     assert len(mock_gateway.requests) == 3
     assert len(traces) == 1
     assert len(sessions) == 1
@@ -356,26 +356,21 @@ def test_two_clients_are_two_sessions(mock_gateway):
         b.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
     first, second = mock_gateway.requests
-    assert (
-        first.headers["x-trustgate-session-id"]
-        != second.headers["x-trustgate-session-id"]
-    )
+    assert first.headers["x-shashu-session-id"] != second.headers["x-shashu-session-id"]
 
 
 def test_an_explicit_session_id_is_used_verbatim(mock_gateway):
     with shashu_http_client(session_id="sess-abc") as client:
         client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
-    assert mock_gateway.only.headers["x-trustgate-session-id"] == "sess-abc"
+    assert mock_gateway.only.headers["x-shashu-session-id"] == "sess-abc"
 
 
 def test_caller_headers_win_over_the_factory_defaults(mock_gateway):
-    with shashu_http_client(
-        headers={"x-trustgate-trace-id": "trace-of-mine"}
-    ) as client:
+    with shashu_http_client(headers={"x-shashu-trace-id": "trace-of-mine"}) as client:
         client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
-    assert mock_gateway.only.headers["x-trustgate-trace-id"] == "trace-of-mine"
+    assert mock_gateway.only.headers["x-shashu-trace-id"] == "trace-of-mine"
 
 
 def test_a_caller_supplied_transport_is_not_overridden(mock_gateway):
@@ -396,7 +391,7 @@ def test_a_caller_supplied_transport_is_not_overridden(mock_gateway):
     assert seen, "the caller's transport was replaced"
     # Their transport does not join, so nothing is attached — and the bus is
     # NOT consumed by a transport that never ran the joiner.
-    assert mock_gateway.only.trustgate_metadata is None
+    assert mock_gateway.only.shashu_metadata is None
 
 
 async def test_a_caller_supplied_async_transport_is_not_overridden(mock_gateway):

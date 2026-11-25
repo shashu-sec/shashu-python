@@ -87,7 +87,9 @@ def test_retry_connection_error_then_success(sleeps):
     tg.close()
     assert out["choices"][0]["finish_reason"] == "stop"
     assert route.call_count == 3
-    assert sleeps == [0.5, 1.0]  # exponential: base*2^0, base*2^1
+    assert len(sleeps) == 2
+    assert 0.5 <= sleeps[0] <= 0.6
+    assert 1.0 <= sleeps[1] <= 1.2  # exponential + jitter
 
 
 @respx.mock
@@ -104,7 +106,9 @@ def test_connection_error_exhausts_then_raises(sleeps):
         tg.chat.completions.create(model="m", messages=MSG)
     tg.close()
     assert route.call_count == 3  # 1 + max_retries(2)
-    assert sleeps == [0.5, 1.0]
+    assert len(sleeps) == 2
+    assert 0.5 <= sleeps[0] <= 0.6
+    assert 1.0 <= sleeps[1] <= 1.2
 
 
 @respx.mock
@@ -114,7 +118,7 @@ def test_429_with_a_retry_time_is_retried_at_that_time(sleeps):
     tg.chat.completions.create(model="m", messages=MSG)
     tg.close()
     assert route.call_count == 2
-    assert sleeps == [1.0]  # the gateway's Retry-After, not exponential 0.5
+    assert 1.0 <= sleeps[0] <= 1.2  # Retry-After plus jitter, not exponential 0.5
 
 
 @respx.mock
@@ -153,7 +157,7 @@ def test_502_retried_when_enabled(sleeps):
     tg.close()
     assert out["choices"][0]["finish_reason"] == "stop"
     assert route.call_count == 2
-    assert sleeps == [0.5]
+    assert 0.5 <= sleeps[0] <= 0.6
 
 
 @respx.mock
@@ -214,4 +218,4 @@ async def test_async_retry_connection_error_then_success(monkeypatch):
     await atg.aclose()
     assert out["choices"][0]["finish_reason"] == "stop"
     assert route.call_count == 2
-    assert rec == [0.5]
+    assert 0.5 <= rec[0] <= 0.6

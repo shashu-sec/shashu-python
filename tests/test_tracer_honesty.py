@@ -28,9 +28,9 @@ def _clean_tracer_state(monkeypatch):
     monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
     monkeypatch.delenv("SHASHU_API_KEY", raising=False)
     monkeypatch.delenv("SHASHU_DISABLE", raising=False)
-    monkeypatch.delenv("TRUSTGATE_BASE_URL", raising=False)
-    monkeypatch.delenv("TRUSTGATE_API_KEY", raising=False)
-    monkeypatch.delenv("TRUSTGATE_DISABLE", raising=False)
+    monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
+    monkeypatch.delenv("SHASHU_API_KEY", raising=False)
+    monkeypatch.delenv("SHASHU_DISABLE", raising=False)
     monkeypatch.setattr(
         tracer_module, "_config", {"api_key": None, "gateway_url": None}
     )
@@ -53,7 +53,7 @@ def test_an_unaddressed_flush_warns(caplog):
     messages = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
     assert len(messages) == 1, f"expected exactly one warning, got {messages}"
     assert "SHASHU_BASE_URL" in messages[0]
-    assert "TRUSTGATE_BASE_URL" in messages[0]
+    assert "SHASHU_BASE_URL" in messages[0]
     assert "1" in messages[0], "the warning does not say how many spans were dropped"
 
 
@@ -90,8 +90,8 @@ def test_an_empty_buffer_does_not_warn(caplog):
 
 
 def test_the_kill_switch_does_not_warn(caplog, monkeypatch):
-    """TRUSTGATE_DISABLE=1 is a deliberate choice, not an accident to report."""
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    """SHASHU_DISABLE=1 is a deliberate choice, not an accident to report."""
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
     _buffer_one_span()
     with caplog.at_level(logging.WARNING, logger="shashu.tracer"):
         tracer_module._flush_spans()

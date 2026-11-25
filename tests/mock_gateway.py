@@ -2,7 +2,7 @@
 
 This is the ONLY endpoint the retrieval-bus tests talk to, because the SDK's
 one hop is client -> gateway. There is deliberately no mock *provider* here:
-whether the gateway strips ``trustgate_metadata`` before forwarding upstream is
+whether the gateway strips ``shashu_metadata`` before forwarding upstream is
 the gateway repo's test, not this one, and mocking a provider would let this
 suite make a claim it cannot actually verify.
 
@@ -70,17 +70,17 @@ class RecordedRequest:
         return json.loads(self.raw_body.decode("utf-8"))
 
     @property
-    def trustgate_metadata(self) -> dict | None:
-        """``trustgate_metadata`` if the request carried one, else None.
+    def shashu_metadata(self) -> dict | None:
+        """``shashu_metadata`` if the request carried one, else None.
 
         The negative case asserts this is None, so it must not invent an empty
         dict — that is exactly the silent pass the harness exists to prevent.
         """
-        return self.body.get("trustgate_metadata")
+        return self.body.get("shashu_metadata")
 
     @property
     def rag_context(self) -> dict | None:
-        meta = self.trustgate_metadata
+        meta = self.shashu_metadata
         return meta.get("rag_context") if isinstance(meta, dict) else None
 
 

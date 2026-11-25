@@ -72,7 +72,7 @@ def _shashu_headers(recorded) -> dict[str, str]:
     return {
         key.lower(): value
         for key, value in recorded.headers.items()
-        if key.lower().startswith("x-trustgate-")
+        if key.lower().startswith("x-shashu-")
     }
 
 
@@ -126,7 +126,7 @@ def test_patched_anthropic_client_reaches_the_gateway(gateway, pristine_provider
 
     recorded = gateway.only
     assert recorded.path == "/v1/messages"
-    assert "x-trustgate-trace-id" in _shashu_headers(recorded)
+    assert "x-shashu-trace-id" in _shashu_headers(recorded)
     # `_shashu_headers_only` strips provider auth from the headers the PATCH
     # injects, which is what is asserted here.
     #
@@ -151,7 +151,7 @@ def test_patched_openai_client_reaches_the_gateway(gateway, pristine_providers):
 
     recorded = gateway.only
     assert recorded.path == "/v1/chat/completions"
-    assert "x-trustgate-trace-id" in _shashu_headers(recorded)
+    assert "x-shashu-trace-id" in _shashu_headers(recorded)
 
 
 # --- 3. the retrieval joiner survives the flavour switch --------------------

@@ -4,7 +4,7 @@ Both halves are here on purpose. A deprecation is two claims, and each one rots
 in a different direction:
 
 * the WARNING can be lost - dropped in a refactor, or swallowed by an early
-  return (``TRUSTGATE_DISABLE=1`` returns before the patch is applied, and it
+  return (``SHASHU_DISABLE=1`` returns before the patch is applied, and it
   would be an easy and invisible mistake to put the warning after it), and then
   a customer upgrades through the removal release with no notice at all;
 * the BEHAVIOUR can drift - a deprecated function is the one nobody re-reads,
@@ -81,9 +81,9 @@ def test_entry_point_warns_with_version_reason_and_replacement(
         call(_ADDRESS)
 
     messages = [str(w.message) for w in caught if w.category is DeprecationWarning]
-    assert len(messages) == 1, (
-        f"expected exactly one DeprecationWarning, got {messages}"
-    )
+    assert (
+        len(messages) == 1
+    ), f"expected exactly one DeprecationWarning, got {messages}"
     message = messages[0]
 
     assert f"shashu.{name}()" in message, message
@@ -107,16 +107,16 @@ def test_the_warning_is_reported_against_the_caller(name, call, pristine_provide
         call(_ADDRESS)
 
     reported = caught[0].filename
-    assert reported.endswith("test_patch_deprecation.py"), (
-        f"warning reported against {reported}; it must point at the caller"
-    )
+    assert reported.endswith(
+        "test_patch_deprecation.py"
+    ), f"warning reported against {reported}; it must point at the caller"
 
 
 def test_the_kill_switch_does_not_swallow_the_warning(monkeypatch, pristine_providers):
-    """TRUSTGATE_DISABLE=1 returns before anything is patched. The call site is
+    """SHASHU_DISABLE=1 returns before anything is patched. The call site is
     still deprecated, so the warning is raised before that check - otherwise the
     notice appears in one environment and not the next."""
-    monkeypatch.setenv("TRUSTGATE_DISABLE", "1")
+    monkeypatch.setenv("SHASHU_DISABLE", "1")
 
     with pytest.warns(DeprecationWarning):
         shashu.patch_all(base_url=_ADDRESS)
@@ -126,7 +126,7 @@ def test_the_kill_switch_does_not_swallow_the_warning(monkeypatch, pristine_prov
     # context headers to this client.
     client = openai.OpenAI(api_key="tg_sk_test", base_url=_ADDRESS, max_retries=0)
     assert str(client.base_url).rstrip("/") == _ADDRESS
-    assert "x-trustgate-trace-id" not in {k.lower() for k in client.default_headers}
+    assert "x-shashu-trace-id" not in {k.lower() for k in client.default_headers}
 
 
 # --- 2. and they still work, unchanged --------------------------------------
@@ -146,7 +146,7 @@ def test_patch_openai_still_routes_and_instruments(gateway, pristine_providers):
 
     recorded = gateway.only
     assert recorded.path == "/v1/chat/completions"
-    assert "x-trustgate-trace-id" in {k.lower() for k in recorded.headers}
+    assert "x-shashu-trace-id" in {k.lower() for k in recorded.headers}
 
 
 def test_patch_anthropic_still_routes_and_instruments(gateway, pristine_providers):
@@ -163,7 +163,7 @@ def test_patch_anthropic_still_routes_and_instruments(gateway, pristine_provider
 
     recorded = gateway.only
     assert recorded.path == "/v1/messages"
-    assert "x-trustgate-trace-id" in {k.lower() for k in recorded.headers}
+    assert "x-shashu-trace-id" in {k.lower() for k in recorded.headers}
 
 
 def test_patch_all_still_patches_both_providers(gateway, pristine_providers):

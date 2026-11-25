@@ -2,7 +2,7 @@
 
 Run it::
 
-    export SHASHU_BASE_URL=https://gateway.internal   # your gateway (TRUSTGATE_BASE_URL still works)
+    export SHASHU_BASE_URL=https://gateway.internal   # your gateway (SHASHU_BASE_URL still works)
     export SHASHU_API_KEY=tg_sk_...                   # the agent's key
     export SHASHU_MODEL=gpt-4o-mini                   # a route in model_config.json
     python examples/langchain_agent_demo.py
@@ -22,7 +22,7 @@ The whole integration is the three lines in :func:`build_agent`. There is no
   on the client ``ChatOpenAI`` already accepts, so the agent's retrieval is
   declared and every hop of its tool loop shares one trace and one session;
 * ``include_response_headers=True`` is ``ChatOpenAI``'s own option, and it is
-  what makes the decision reachable — the top-level ``trustgate`` object on the
+  what makes the decision reachable — the top-level ``shashu`` object on the
   body does NOT survive LangChain's ``_create_chat_result``, which builds
   ``response_metadata`` from a fixed key list. The headers do.
 * ``tg_langchain.install()`` declares whatever a LangChain retriever returns.
@@ -163,12 +163,10 @@ def main(
     base_url = (
         base_url
         or os.environ.get("SHASHU_BASE_URL")
-        or os.environ.get("TRUSTGATE_BASE_URL")
+        or os.environ.get("SHASHU_BASE_URL")
     )
     api_key = (
-        api_key
-        or os.environ.get("SHASHU_API_KEY")
-        or os.environ.get("TRUSTGATE_API_KEY")
+        api_key or os.environ.get("SHASHU_API_KEY") or os.environ.get("SHASHU_API_KEY")
     )
     model = (
         model
@@ -188,7 +186,7 @@ def main(
 
     # Printed FIRST, so the run can be found in the audit screen before it has
     # finished — every request below carries this same trace id.
-    trace_id = http_client.headers["x-trustgate-trace-id"]
+    trace_id = http_client.headers["x-shashu-trace-id"]
     print(f"trace id: {trace_id}")
 
     lines = [

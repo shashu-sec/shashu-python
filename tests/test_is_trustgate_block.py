@@ -46,7 +46,7 @@ def _error_body(decision: str, code: str, etype: str) -> dict:
             "type": etype,
             "param": None,
             "code": code,
-            "trustgate": _envelope(decision, code),
+            "shashu": _envelope(decision, code),
         },
         "choices": [],
     }
@@ -82,7 +82,7 @@ def test_a_block_from_the_headers_alone_is_a_block(mock_gateway):
                 "code": "jailbreak",
             }
         },
-        headers={"x-trustgate-decision": "block", "x-trustgate-code": "jailbreak"},
+        headers={"x-shashu-decision": "block", "x-shashu-code": "jailbreak"},
     )
     assert is_shashu_block(err) is True
 
@@ -201,7 +201,7 @@ def test_a_delivered_altered_response_is_not_a_block(mock_gateway):
                     "finish_reason": "stop",
                 }
             ],
-            "trustgate": _envelope("allow_altered", "dlp"),
+            "shashu": _envelope("allow_altered", "dlp"),
         },
     )
     with Shashu(base_url=mock_gateway.url, api_key="k") as tg:

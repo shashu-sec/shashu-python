@@ -32,14 +32,14 @@ def test_source_tool_metadata():
 
 def test_build_trustgate_headers():
     headers = build_shashu_headers()
-    assert "x-trustgate-trace-id" in headers
-    assert "x-trustgate-source" in headers
-    assert "x-trustgate-source-tool" in headers
+    assert "x-shashu-trace-id" in headers
+    assert "x-shashu-source" in headers
+    assert "x-shashu-source-tool" in headers
     for key in headers:
-        assert key == key.lower(), (
-            "header keys must be lowercase for Node.js/gateway parity"
-        )
-    meta = json.loads(headers["x-trustgate-source-tool"])
+        assert (
+            key == key.lower()
+        ), "header keys must be lowercase for Node.js/gateway parity"
+    meta = json.loads(headers["x-shashu-source-tool"])
     assert meta["sdk_version"] == __version__
     assert "arch" in meta
 
@@ -48,9 +48,9 @@ def test_headers_detect_n8n(monkeypatch):
     monkeypatch.setenv("N8N_EXECUTION_ID", "exec-123")
     monkeypatch.setenv("N8N_WORKFLOW_NAME", "My Workflow")
     headers = build_shashu_headers()
-    assert headers["x-trustgate-source"] == "n8n"
-    assert headers["x-trustgate-trace-id"] == "exec-123"
-    assert headers["x-trustgate-workflow-name"] == "My Workflow"
+    assert headers["x-shashu-source"] == "n8n"
+    assert headers["x-shashu-trace-id"] == "exec-123"
+    assert headers["x-shashu-workflow-name"] == "My Workflow"
 
 
 def test_headers_detect_github_actions(monkeypatch):
@@ -58,9 +58,9 @@ def test_headers_detect_github_actions(monkeypatch):
     monkeypatch.setenv("GITHUB_RUN_ID", "run-456")
     monkeypatch.setenv("GITHUB_WORKFLOW", "ci.yml")
     headers = build_shashu_headers()
-    assert headers["x-trustgate-source"] == "github_actions"
-    assert headers["x-trustgate-trace-id"] == "run-456"
-    assert headers["x-trustgate-workflow-name"] == "ci.yml"
+    assert headers["x-shashu-source"] == "github_actions"
+    assert headers["x-shashu-trace-id"] == "run-456"
+    assert headers["x-shashu-workflow-name"] == "ci.yml"
 
 
 def test_headers_detect_gitlab_ci(monkeypatch):
@@ -68,9 +68,9 @@ def test_headers_detect_gitlab_ci(monkeypatch):
     monkeypatch.setenv("CI_PIPELINE_ID", "pipe-789")
     monkeypatch.setenv("CI_JOB_NAME", "test")
     headers = build_shashu_headers()
-    assert headers["x-trustgate-source"] == "gitlab_ci"
-    assert headers["x-trustgate-trace-id"] == "pipe-789"
-    assert headers["x-trustgate-workflow-name"] == "test"
+    assert headers["x-shashu-source"] == "gitlab_ci"
+    assert headers["x-shashu-trace-id"] == "pipe-789"
+    assert headers["x-shashu-workflow-name"] == "test"
 
 
 def test_headers_default_source_local_script(monkeypatch):
@@ -79,14 +79,14 @@ def test_headers_default_source_local_script(monkeypatch):
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     monkeypatch.delenv("GITLAB_CI", raising=False)
     headers = build_shashu_headers()
-    assert headers["x-trustgate-source"] == "local_script"
+    assert headers["x-shashu-source"] == "local_script"
 
 
 def test_trustgate_client_headers():
     tg = Shashu(base_url="https://gateway.example", api_key="k")
     headers = tg._headers()
-    assert "x-trustgate-trace-id" in headers
-    assert "x-trustgate-source" in headers
+    assert "x-shashu-trace-id" in headers
+    assert "x-shashu-source" in headers
     tg.close()
 
 
@@ -105,12 +105,12 @@ def test_patch_openai_callable():
 
 def test_build_trustgate_headers_workflow_step():
     headers = build_shashu_headers(workflow_step="Data_Extraction")
-    assert headers["x-trustgate-workflow-step"] == "Data_Extraction"
+    assert headers["x-shashu-workflow-step"] == "Data_Extraction"
 
 
 def test_build_trustgate_headers_source_tool_override():
     headers = build_shashu_headers(source_tool_override={"step_name": "extract"})
-    meta = json.loads(headers["x-trustgate-source-tool"])
+    meta = json.loads(headers["x-shashu-source-tool"])
     assert meta["step_name"] == "extract"
     assert meta["sdk_version"] == __version__
 
@@ -119,21 +119,21 @@ def test_n8n_auto_workflow_step_from_node_name(monkeypatch):
     monkeypatch.setenv("N8N_EXECUTION_ID", "exec-1")
     monkeypatch.setenv("N8N_NODE_NAME", "Final_Summary")
     headers = build_shashu_headers()
-    assert headers["x-trustgate-workflow-step"] == "Final_Summary"
+    assert headers["x-shashu-workflow-step"] == "Final_Summary"
 
 
 def test_n8n_auto_workflow_step_from_node_id(monkeypatch):
     monkeypatch.setenv("N8N_EXECUTION_ID", "exec-1")
     monkeypatch.setenv("N8N_NODE_ID", "node-abc-123")
     headers = build_shashu_headers()
-    assert headers["x-trustgate-workflow-step"] == "node-abc-123"
+    assert headers["x-shashu-workflow-step"] == "node-abc-123"
 
 
 def test_explicit_workflow_step_overrides_n8n_auto(monkeypatch):
     monkeypatch.setenv("N8N_EXECUTION_ID", "exec-1")
     monkeypatch.setenv("N8N_NODE_NAME", "AutoNode")
     headers = build_shashu_headers(workflow_step="Manual_Step")
-    assert headers["x-trustgate-workflow-step"] == "Manual_Step"
+    assert headers["x-shashu-workflow-step"] == "Manual_Step"
 
 
 def test_client_create_accepts_workflow_step_and_source_tool_override():
@@ -166,9 +166,9 @@ def test_trustgate_gemini_client_headers():
     """ShashuGeminiClient uses build_shashu_headers (Shadow AI detection)."""
     client = ShashuGeminiClient(base_url="https://gateway.example", api_key="k")
     headers = client._headers()
-    assert "x-trustgate-trace-id" in headers
-    assert "x-trustgate-source" in headers
-    assert "x-trustgate-source-tool" in headers
+    assert "x-shashu-trace-id" in headers
+    assert "x-shashu-source" in headers
+    assert "x-shashu-source-tool" in headers
 
 
 def test_patch_all_callable():

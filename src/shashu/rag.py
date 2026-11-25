@@ -2,13 +2,13 @@
 Helpers for attaching structured RAG context to a chat-completion request.
 
 The Shashu gateway scans retrieved documents on a dedicated `ingress-rag`
-surface when the request body carries `trustgate_metadata.rag_context`.
+surface when the request body carries `shashu_metadata.rag_context`.
 This is materially better than letting retrieved documents be scanned as
 plain user text — the rag scanner has access to corpus + per-doc scores +
 per-doc previews, which dramatically reduces false-positives on legitimate
 RAG flows.
 
-The gateway pops `trustgate_metadata` from the body before forwarding to
+The gateway pops `shashu_metadata` from the body before forwarding to
 the LLM provider, so the upstream model never sees the control plane.
 
 Two ways to use:
@@ -46,7 +46,7 @@ Two ways to use:
    discarded when the context ends.
 
 The explicit paths always win: a body that already carries
-`trustgate_metadata.rag_context` is never rewritten by the ambient one.
+`shashu_metadata.rag_context` is never rewritten by the ambient one.
 """
 
 from __future__ import annotations
@@ -92,8 +92,8 @@ def make_rag_context(
 
 
 def attach_rag_context(body: dict, rag_context: dict) -> dict:
-    """Merge a rag_context dict into `body.trustgate_metadata.rag_context`
-    without clobbering other trustgate_metadata fields the caller may have set.
+    """Merge a rag_context dict into `body.shashu_metadata.rag_context`
+    without clobbering other shashu_metadata fields the caller may have set.
 
     Returns the same body dict (mutated) for chaining convenience.
     """
@@ -101,10 +101,10 @@ def attach_rag_context(body: dict, rag_context: dict) -> dict:
         raise TypeError("body must be a dict")
     if not isinstance(rag_context, dict):
         raise TypeError("rag_context must be a dict")
-    meta = body.get("trustgate_metadata")
+    meta = body.get("shashu_metadata")
     if not isinstance(meta, dict):
         meta = {}
-        body["trustgate_metadata"] = meta
+        body["shashu_metadata"] = meta
     meta["rag_context"] = rag_context
     return body
 
@@ -379,7 +379,7 @@ def declare_retrieval(
             place they can be seen — the alternative is a payload the gateway
             rejects at the far end of a customer's stack.
 
-    A no-op when ``TRUSTGATE_DISABLE=1``.
+    A no-op when ``SHASHU_DISABLE=1``.
     """
     if is_disabled():
         return
@@ -410,7 +410,7 @@ def retrieval_scope(
         with retrieval_scope(docs, corpus="policy_docs_v2", query=question):
             answer = chain.invoke(question)
 
-    A no-op when ``TRUSTGATE_DISABLE=1``.
+    A no-op when ``SHASHU_DISABLE=1``.
     """
     if is_disabled():
         yield

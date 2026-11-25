@@ -65,11 +65,11 @@ DELIVERED_DECISIONS = frozenset(
 # --------------------------------------------------------------------------- #
 #: Top-level on a 200 body; nested INSIDE ``error`` on an error body — never a
 #: sibling of it, which strict parsers drop.
-BODY_KEY = "trustgate"
+BODY_KEY = "shashu"
 
-HEADER_DECISION = "x-trustgate-decision"
-HEADER_CODE = "x-trustgate-code"
-HEADER_INSPECTION = "x-trustgate-inspection"
+HEADER_DECISION = "x-shashu-decision"
+HEADER_CODE = "x-shashu-code"
+HEADER_INSPECTION = "x-shashu-inspection"
 HEADER_SHOULD_RETRY = "x-should-retry"
 HEADER_REQUEST_ID = "x-request-id"
 
@@ -84,19 +84,19 @@ HEADER_REQUEST_ID = "x-request-id"
 #: yet resolve to an audit row; ``audit_log``'s per-request key is
 #: ``transaction_id`` (``core/app/database.py:684``), which the gateway emits
 #: on no header at all.
-HEADER_SHASHU_REQUEST_ID = "x-trustgate-request-id"
+HEADER_SHASHU_REQUEST_ID = "x-shashu-request-id"
 
 #: The flow's trace (``core/app/middleware/trace_context.py:150``). Same value
 #: as :data:`HEADER_REQUEST_ID`; surfaced under its own name so a caller can say
 #: which of the two they mean.
-HEADER_TRACE_ID = "x-trustgate-trace-id"
+HEADER_TRACE_ID = "x-shashu-trace-id"
 
 #: Counts only (``total=N;scanned=N;not_inspected=N;blocked=N``), and only when
 #: one is above zero. Nothing per-file ever rides a header.
-HEADER_ATTACHMENTS = "x-trustgate-attachments"
+HEADER_ATTACHMENTS = "x-shashu-attachments"
 #: Counts only (``writes=N;blocked=N;recalls=N;flagged=N``), and only when one
 #: is above zero.
-HEADER_MEMORY = "x-trustgate-memory"
+HEADER_MEMORY = "x-shashu-memory"
 
 
 # --------------------------------------------------------------------------- #
@@ -394,7 +394,7 @@ def _header(headers: Any, name: str) -> Any:
 # --------------------------------------------------------------------------- #
 # The carrier that reached the wire and not the caller                        #
 # --------------------------------------------------------------------------- #
-#: True once a response carrying ``x-trustgate-decision`` has arrived through a
+#: True once a response carrying ``x-shashu-decision`` has arrived through a
 #: transport of ours in this process. Module-level rather than per-client
 #: because the two observation points are in two modules: the transport sees
 #: the WIRE, this module sees what the CALLER was handed, and only the two
@@ -432,7 +432,7 @@ def _conveyed_nothing(headers: Any) -> bool:
     That distinction is the whole warning. ``ChatOpenAI`` without
     ``include_response_headers=True`` puts no ``headers`` key in
     ``response_metadata``, so the customer passes ``None``; a gateway that does
-    not emit yet still gives them a full mapping with no ``x-trustgate-*`` in
+    not emit yet still gives them a full mapping with no ``x-shashu-*`` in
     it, and that is the gateway's answer rather than a wiring mistake.
     """
     if headers is None:
@@ -468,7 +468,7 @@ def _warn_if_the_carrier_was_dropped(headers: Any) -> None:
         return
     _dropped_carrier_warned = True
     logger.warning(
-        "SHASHU: this gateway IS sending decisions (an x-trustgate-decision "
+        "SHASHU: this gateway IS sending decisions (an x-shashu-decision "
         "header has arrived on a response in this process), but the object "
         "handed to decision_from() carried no headers at all, so every decision "
         "reads None. With LangChain, construct the model with "
@@ -537,7 +537,7 @@ class Decision:
     #: because it is the value that is actually on an audit row. To tell two
     #: hops apart use :attr:`request_id`.
     id: Optional[str] = None
-    #: The per-hop request id (``x-trustgate-request-id``), or None when the
+    #: The per-hop request id (``x-shashu-request-id``), or None when the
     #: gateway did not send one.
     #:
     #: **It does not resolve to an audit record**, and that is the gateway's
@@ -573,7 +573,7 @@ class Decision:
     def attachments(self) -> Optional[Attachments]:
         """What happened to each attached file. None when the request had none.
 
-        Read off the body; off the ``x-trustgate-attachments`` counts when the
+        Read off the body; off the ``x-shashu-attachments`` counts when the
         body carried no envelope. ``attachments.carrier`` says which.
         """
         b = self._blocks
@@ -664,9 +664,9 @@ def _from_body(body: Any) -> Optional[dict]:
 
 
 def _from_headers(headers: Any) -> Optional[dict]:
-    """An envelope-shaped dict built from the ``x-trustgate-*`` headers, or None.
+    """An envelope-shaped dict built from the ``x-shashu-*`` headers, or None.
 
-    ``x-trustgate-decision`` is the marker: it is on EVERY response the gateway
+    ``x-shashu-decision`` is the marker: it is on EVERY response the gateway
     serves under the contract, and it is the one carrier that cannot be
     switched off. Without it there is nothing here to read.
     """
@@ -822,7 +822,7 @@ class _ResponseWithDecision(dict):
     A plain ``dict`` cannot hold the header carrier, and the header carrier is
     the one placement that is never switched off — on a ``legacy`` account the
     body object is withheld and the headers still go. Mutating the body to add
-    a ``trustgate`` key the gateway did not send would make the SDK's own
+    a ``shashu`` key the gateway did not send would make the SDK's own
     addition indistinguishable from the gateway's, so the decision rides
     alongside instead.
 
@@ -861,7 +861,7 @@ def shashu_decision(obj: Any) -> Optional[Decision]:
     For the one shape it CANNOT read — a LangChain ``AIMessage``, which carries
     neither — use :func:`decision_from` on the message's headers.
 
-    ``None`` means the response carried no envelope and no ``x-trustgate-*``
+    ``None`` means the response carried no envelope and no ``x-shashu-*``
     headers — which is what most surfaces send today. It is not a decision, and
     it must not be treated as one::
 

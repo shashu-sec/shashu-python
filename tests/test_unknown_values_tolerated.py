@@ -52,25 +52,23 @@ _ENVELOPE = {
 }
 
 _HEADERS = {
-    "x-trustgate-decision": "refuse",
-    "x-trustgate-code": "made_up_code_zz",
-    "x-trustgate-attachments": "total=1;blocked=1;made_up=2",
-    "x-trustgate-memory": "writes=1;made_up=2",
-    "x-trustgate-made-up-header": "zz",
+    "x-shashu-decision": "refuse",
+    "x-shashu-code": "made_up_code_zz",
+    "x-shashu-attachments": "total=1;blocked=1;made_up=2",
+    "x-shashu-memory": "writes=1;made_up=2",
+    "x-shashu-made-up-header": "zz",
 }
 
 
 def test_decision_from_reads_made_up_values_without_raising():
-    d = decision_from({"error": {"message": "m", "trustgate": _ENVELOPE}}, _HEADERS)
+    d = decision_from({"error": {"message": "m", "shashu": _ENVELOPE}}, _HEADERS)
     assert d is not None
     assert d.decision == "refuse"
     assert d.code == "made_up_code_zz"
 
 
 def test_a_made_up_decision_is_still_a_block():
-    d = decision_from(
-        {"trustgate": dict(_ENVELOPE, decision="made_up_decision_zz")}, None
-    )
+    d = decision_from({"shashu": dict(_ENVELOPE, decision="made_up_decision_zz")}, None)
     assert d.decision == "block"
     assert d.raw_decision == "made_up_decision_zz"
 
@@ -83,7 +81,7 @@ def test_the_client_raises_the_type_it_always_did(mock_gateway):
                 "message": "m",
                 "type": "permission_error",
                 "code": "made_up_code_zz",
-                "trustgate": _ENVELOPE,
+                "shashu": _ENVELOPE,
             }
         },
     )
@@ -106,7 +104,7 @@ def test_a_200_with_made_up_values_is_delivered(mock_gateway):
                 "finish_reason": "stop",
             }
         ],
-        "trustgate": dict(_ENVELOPE, decision="allow"),
+        "shashu": dict(_ENVELOPE, decision="allow"),
         "made_up_body_field": {"x": 1},
     }
     mock_gateway.respond_with = (200, body)

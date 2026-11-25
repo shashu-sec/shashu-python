@@ -96,7 +96,7 @@ class ShashuError(Exception):
         decision: the gateway's decision envelope (:class:`shashu.Decision`)
             when the response carried one, else ``None``. ``None`` is the
             normal case today — most surfaces send no envelope and no
-            ``x-trustgate-*`` headers, and that must keep behaving exactly as
+            ``x-shashu-*`` headers, and that must keep behaving exactly as
             it did. Read it with :func:`shashu.shashu_decision`.
     """
 
@@ -290,7 +290,7 @@ class ShashuContentFilterError(ShashuError):
     """The gateway blocked the content. ONE type, both encodings.
 
     A security block reaches the caller in one of two shapes, and which one
-    depends on a request header (``TrustGate-Block-Encoding``) or an account
+    depends on a request header (``Shashu-Block-Encoding``) or an account
     default the caller may not control:
 
       * ``compatible`` / legacy — **HTTP 200**, ``finish_reason
@@ -458,7 +458,7 @@ def _dispatch_code(code: Any, status: int) -> int:
          path served under contract version ``2026-09-01`` or later;
       2. the **HTTP status as a string** — ``"401"``, ``"403"``, ``"429"``.
          Still live, and still the DEFAULT: an account that has set no
-         ``TrustGate-Version`` header and no account default is served
+         ``Shashu-Version`` header and no account default is served
          ``legacy``, and every refusal the gateway's ``HTTPException`` handler
          renders carries ``str(status_code)`` whatever the version;
       3. the literal ``"invalid_request"``, on a schema-invalid body on the
@@ -548,7 +548,7 @@ def _error_for_response(response: Any) -> Optional[ShashuError]:
     kind = _dispatch_code(code, status)
     # Read ONCE, here, because this is the last point at which both carriers
     # are in hand: the caller holds an exception, not a response, and the
-    # x-trustgate-* headers do not survive to it any other way.
+    # x-shashu-* headers do not survive to it any other way.
     from shashu.decision import decision_from
 
     decision = decision_from(body, getattr(response, "headers", None))

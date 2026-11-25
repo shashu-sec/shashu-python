@@ -1,7 +1,7 @@
 """A constructed client puts a session id on the wire at ORIGIN.
 
 Measured live before this file existed: ``Shashu()`` sent no
-``x-trustgate-session-id`` unless it was serving a captured A2A flow. The
+``x-shashu-session-id`` unless it was serving a captured A2A flow. The
 gateway then derives ``derived-`` + sha256(agent id + first system-or-user
 message)[:24] (``core/app/proxy/session_correlation.py``), and a Shashu()
 agent's first message is typically a STATIC system prompt — so every run of
@@ -39,7 +39,7 @@ _MESSAGES = [
     {"role": "system", "content": "You are the static pre-auth agent."},
     {"role": "user", "content": "hi"},
 ]
-_SESSION = "x-trustgate-session-id"
+_SESSION = "x-shashu-session-id"
 
 
 def _sessions(gateway) -> list[str | None]:
@@ -54,9 +54,9 @@ def test_an_origin_create_sends_the_header(mock_gateway):
     with Shashu(base_url=mock_gateway.url, api_key="k") as tg:
         tg.chat.completions.create(model="m", messages=_MESSAGES)
 
-    assert mock_gateway.only.headers.get(_SESSION), (
-        "an origin create() sent no session id"
-    )
+    assert mock_gateway.only.headers.get(
+        _SESSION
+    ), "an origin create() sent no session id"
 
 
 def test_one_client_many_creates_is_one_session(mock_gateway):
@@ -115,9 +115,9 @@ def test_a2a_capture_still_propagates_the_inbound_session(mock_gateway):
     with Shashu(base_url=mock_gateway.url, api_key="k") as tg:
         with tracer.incoming(
             {
-                "x-trustgate-trace-id": "T-in",
+                "x-shashu-trace-id": "T-in",
                 _SESSION: "S-in",
-                "x-trustgate-hop-depth": "1",
+                "x-shashu-hop-depth": "1",
             }
         ):
             tg.chat.completions.create(model="m", messages=_MESSAGES)
@@ -125,7 +125,7 @@ def test_a2a_capture_still_propagates_the_inbound_session(mock_gateway):
 
     inbound, after = mock_gateway.requests
     assert inbound.headers[_SESSION] == "S-in"
-    assert inbound.headers["x-trustgate-trace-id"] == "T-in"
+    assert inbound.headers["x-shashu-trace-id"] == "T-in"
     # Out of the served flow, the client is back on its own minted session.
     assert after.headers[_SESSION] and after.headers[_SESSION] != "S-in"
 
@@ -137,7 +137,7 @@ def test_trace_behaviour_is_unchanged(mock_gateway):
         tg.chat.completions.create(model="m", messages=_MESSAGES)
         tg.chat.completions.create(model="m", messages=_MESSAGES)
 
-    traces = {r.headers["x-trustgate-trace-id"] for r in mock_gateway.requests}
+    traces = {r.headers["x-shashu-trace-id"] for r in mock_gateway.requests}
     assert len(traces) == 2
 
 
@@ -148,9 +148,9 @@ async def test_async_an_origin_create_sends_the_header(mock_gateway):
     async with AsyncShashu(base_url=mock_gateway.url, api_key="k") as tg:
         await tg.chat.completions.create(model="m", messages=_MESSAGES)
 
-    assert mock_gateway.only.headers.get(_SESSION), (
-        "an origin async create() sent no session id"
-    )
+    assert mock_gateway.only.headers.get(
+        _SESSION
+    ), "an origin async create() sent no session id"
 
 
 async def test_async_one_client_many_creates_is_one_session(mock_gateway):
@@ -200,7 +200,7 @@ async def test_async_a_per_call_override_does_not_leak_to_the_next_call(mock_gat
 
 async def test_async_a2a_capture_still_propagates_the_inbound_session(mock_gateway):
     async with AsyncShashu(base_url=mock_gateway.url, api_key="k") as tg:
-        with tracer.incoming({"x-trustgate-trace-id": "T-in", _SESSION: "S-in"}):
+        with tracer.incoming({"x-shashu-trace-id": "T-in", _SESSION: "S-in"}):
             await tg.chat.completions.create(model="m", messages=_MESSAGES)
         await tg.chat.completions.create(model="m", messages=_MESSAGES)
 
@@ -224,7 +224,7 @@ def test_a_captured_session_wins_over_the_constructor_session(mock_gateway):
     """A long-lived client built with its own session_id= must not overwrite
     the session of a flow it is serving: that would break A2A lineage."""
     with Shashu(base_url=mock_gateway.url, api_key="k", session_id="client-sess") as tg:
-        with tracer.incoming({"x-trustgate-trace-id": "T-in", _SESSION: "S-in"}):
+        with tracer.incoming({"x-shashu-trace-id": "T-in", _SESSION: "S-in"}):
             tg.chat.completions.create(model="m", messages=_MESSAGES)
             tg.chat.completions.create(
                 model="m", messages=_MESSAGES, session_id="per-call"

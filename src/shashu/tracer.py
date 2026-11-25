@@ -3,7 +3,7 @@ Distributed Tracing for Shashu.
 
 Manages hierarchical spans via contextvars and flushes span telemetry
 to the gateway in the background. Use tracer.span() or @tracer.trace()
-to create spans; x-trustgate-trace-id / span-id / parent-id are read from
+to create spans; x-shashu-trace-id / span-id / parent-id are read from
 here by context.build_shashu_headers() for gateway requests.
 """
 
@@ -44,7 +44,7 @@ _captured_var: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "trustgate_a2a_captured", default=False
 )
 # The upstream INVOKER of this hop, captured from the inbound
-# x-trustgate-caller-agent-id. The SDK FORWARDS this (not its own id) on the
+# x-shashu-caller-agent-id. The SDK FORWARDS this (not its own id) on the
 # outbound gateway call so the gateway records the real (invoker -> this agent)
 # edge — ADR-007 §4.1 (locked). None = origin / caller-stripped.
 _inbound_caller_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
@@ -115,7 +115,7 @@ def _get_flush_config() -> tuple[Optional[str], Optional[str]]:
 def _flush_spans() -> None:
     """Background task to send spans to the Gateway. Reads config/env at run time.
 
-    Silent no-op when unconfigured or when TRUSTGATE_DISABLE is set: this runs
+    Silent no-op when unconfigured or when SHASHU_DISABLE is set: this runs
     from atexit and from a background thread, where raising would be swallowed
     or would noise up an unrelated shutdown.
     """
@@ -135,8 +135,8 @@ def _flush_spans() -> None:
             logger.warning(
                 "SHASHU telemetry: %d span(s) were discarded because no gateway "
                 "address is configured. Call shashu.tracer.configure(base_url=...) "
-                "or set one of the SHASHU_BASE_URL or TRUSTGATE_BASE_URL environment "
-                "variables. This is reported once per process; set SHASHU_DISABLE=1 "
+                "or set the SHASHU_BASE_URL environment "
+                "variable. This is reported once per process; set SHASHU_DISABLE=1 "
                 "if telemetry is off on purpose.",
                 len(_span_buffer),
             )
@@ -189,7 +189,7 @@ class Tracer:
         Set gateway URL and API key for telemetry flush at runtime.
 
         Use after load_dotenv() so values from .env are applied. Falls back
-        to TRUSTGATE_BASE_URL and TRUSTGATE_API_KEY env when not set here.
+        to SHASHU_BASE_URL and SHASHU_API_KEY env when not set here.
         """
         if base_url is not None:
             _config["gateway_url"] = base_url.rstrip("/")
@@ -237,7 +237,7 @@ class Tracer:
 
     @property
     def inbound_hop_depth(self) -> int:
-        """Advisory inbound hop depth captured from x-trustgate-hop-depth (0 if absent)."""
+        """Advisory inbound hop depth captured from x-shashu-hop-depth (0 if absent)."""
         return _inbound_hop_depth_var.get()
 
     @property
@@ -248,7 +248,7 @@ class Tracer:
 
     @property
     def inbound_caller_agent_id(self) -> Optional[str]:
-        """The captured inbound x-trustgate-caller-agent-id — the upstream agent that
+        """The captured inbound x-shashu-caller-agent-id — the upstream agent that
         INVOKED this hop. The SDK FORWARDS this on the outbound gateway call so the
         gateway records the real (invoker -> this agent) edge, NEVER this agent's own
         id (ADR-007 §4.1, locked). None at origin / caller-stripped."""
@@ -259,9 +259,9 @@ class Tracer:
         SERVING, into the contextvars store, so a downstream call made through the
         SDK propagates the SAME flow (WP-A2A-4 / ADR-007 §0).
 
-        Reads (case-insensitively): ``x-trustgate-trace-id`` (the flow id),
-        ``x-trustgate-session-id``, ``x-trustgate-hop-depth``, and
-        ``x-trustgate-caller-agent-id`` (the upstream INVOKER of this hop). The captured
+        Reads (case-insensitively): ``x-shashu-trace-id`` (the flow id),
+        ``x-shashu-session-id``, ``x-shashu-hop-depth``, and
+        ``x-shashu-caller-agent-id`` (the upstream INVOKER of this hop). The captured
         trace is PROPAGATED on the next outbound call (never re-minted); the session, the
         inbound hop depth, and the inbound caller ride along. The captured caller is
         FORWARDED on the outbound gateway call (ADR-007 §4.1) so the gateway sees the real
@@ -272,19 +272,19 @@ class Tracer:
         users are unaffected). Never raises — telemetry must not break a request.
         """
         h = _coerce_header_map(headers)
-        trace = h.get("x-trustgate-trace-id")
+        trace = h.get("x-shashu-trace-id")
         if isinstance(trace, str):
             trace = trace.strip()
         if not trace:
             return False  # no inbound flow -> origin behavior, byte-for-byte unchanged
         _trace_id_var.set(str(trace))
-        session = h.get("x-trustgate-session-id")
+        session = h.get("x-shashu-session-id")
         if isinstance(session, str) and session.strip():
             _session_id_var.set(session.strip())
-        _inbound_hop_depth_var.set(_parse_hop_depth(h.get("x-trustgate-hop-depth")))
+        _inbound_hop_depth_var.set(_parse_hop_depth(h.get("x-shashu-hop-depth")))
         # Capture the upstream invoker so the outbound gateway call FORWARDS it (set
         # fresh each capture so a prior flow's caller never leaks; None when absent).
-        caller = h.get("x-trustgate-caller-agent-id")
+        caller = h.get("x-shashu-caller-agent-id")
         _inbound_caller_var.set(
             caller.strip() if isinstance(caller, str) and caller.strip() else None
         )

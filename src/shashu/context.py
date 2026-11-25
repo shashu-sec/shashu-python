@@ -5,7 +5,7 @@ Detects n8n, GitHub Actions, and GitLab CI via environment variables.
 If no managed environment is detected, source is always "local_script" for
 Shadow AI identification. All header keys are lowercase for consistent gateway parsing.
 
-Primary auth: Authorization: Bearer <tg_sk_...> (from TRUSTGATE_API_KEY).
+Primary auth: Authorization: Bearer <tg_sk_...> (from SHASHU_API_KEY).
 Provider-specific headers (e.g. x-api-key) are NOT set here; the gateway injects them server-side.
 """
 
@@ -73,11 +73,11 @@ def _get_workflow_step_from_n8n() -> str | None:
 
 #: The contract generation this SDK speaks, declared on every request.
 #:
-#: The gateway resolves an ABSENT ``trustgate-version`` header to its
+#: The gateway resolves an ABSENT ``shashu-version`` header to its
 #: ``CONTRACT_LEGACY`` (``core/app/contract/version.py:128``), and legacy has
 #: exactly one block shape: refusal prose in ``message.content`` at HTTP 200,
 #: no envelope. ``resolve_encoding`` returns early for legacy (same file, line
-#: 143), so the ``trustgate-block-encoding`` header we have sent since 0.15.0
+#: 143), so the ``shashu-block-encoding`` header we have sent since 0.15.0
 #: was READ AND DISCARDED — we asked for a 400 and got a 200, and through a
 #: framework we do not own that 200 is handed to the caller as an ordinary
 #: answer with no exception anywhere.
@@ -93,7 +93,7 @@ DEFAULT_CONTRACT_VERSION = "2026-09-01"
 #: The header :data:`DEFAULT_CONTRACT_VERSION` is sent under —
 #: ``core/app/contract/version.py:45``. Lowercase, like every other header this
 #: SDK builds; the gateway parses it case-insensitively (``version._get``).
-CONTRACT_VERSION_HEADER = "trustgate-version"
+CONTRACT_VERSION_HEADER = "shashu-version"
 
 
 def mint_session_id() -> str:
@@ -145,15 +145,15 @@ def build_shashu_headers(
     Build headers for THIS agent's gateway call (the LLM request). All keys are
     lowercase for Node.js SDK and gateway parity.
 
-    Primary auth: Authorization: Bearer <tg_sk_...> (api_key arg or TRUSTGATE_API_KEY env).
-    contract_version is sent as trustgate-version and defaults to
+    Primary auth: Authorization: Bearer <tg_sk_...> (api_key arg or SHASHU_API_KEY env).
+    contract_version is sent as shashu-version and defaults to
     DEFAULT_CONTRACT_VERSION; None sends no such header. Without it the gateway
     serves its legacy contract, in which a block is a 200 nothing raises on.
-    workflow_step is sent as x-trustgate-workflow-step.
+    workflow_step is sent as x-shashu-workflow-step.
     System metadata is sent with x-trustlog- prefix (os, arch, python_version).
     User-Agent is set to trustgate-python/<version> so the gateway can infer the source tool.
 
-    x-trustgate-session-id is resolved by :func:`_resolve_session_id`: ``session_id``
+    x-shashu-session-id is resolved by :func:`_resolve_session_id`: ``session_id``
     (caller-named) wins, then a captured inbound A2A session, then
     ``origin_session_id`` (the id a client minted at construction with
     :func:`mint_session_id`). Called with neither argument outside a captured flow,
@@ -164,11 +164,11 @@ def build_shashu_headers(
     tracer captured an inbound flow (tracer.capture_incoming() was called while serving a
     request), the captured trace is PROPAGATED (not re-minted) and the cross-agent lineage
     headers are attached:
-      - x-trustgate-session-id   = the captured session (unless the caller named one);
-      - x-trustgate-caller-agent-id = the captured inbound caller — the upstream agent that
+      - x-shashu-session-id   = the captured session (unless the caller named one);
+      - x-shashu-caller-agent-id = the captured inbound caller — the upstream agent that
         INVOKED this hop, FORWARDED unchanged (NOT this agent's own id). This forms the real
         (invoker -> this agent) edge. Omitted at origin / when the inbound caller is absent;
-      - x-trustgate-hop-depth    = inbound + 1 (advisory; the gateway recounts).
+      - x-shashu-hop-depth    = inbound + 1 (advisory; the gateway recounts).
     At origin (nothing captured) no caller or hop-depth header is sent. To stamp caller =
     THIS agent when INVOKING a downstream agent, use :func:`build_invocation_headers`
     (the invoking side), not this function.
@@ -178,8 +178,8 @@ def build_shashu_headers(
     workflow_name = _get_workflow_name()
 
     headers: dict[str, str] = {
-        "x-trustgate-source": source,
-        "x-trustgate-trace-id": trace_id,
+        "x-shashu-source": source,
+        "x-shashu-trace-id": trace_id,
         "user-agent": f"trustgate-python/{_sdk_version}",
     }
 
@@ -197,12 +197,12 @@ def build_shashu_headers(
         headers["authorization"] = f"Bearer {key}"
 
     if workflow_name:
-        headers["x-trustgate-workflow-name"] = workflow_name
+        headers["x-shashu-workflow-name"] = workflow_name
 
-    # workflow_step -> x-trustgate-workflow-step (Gantt / Agent Intelligence)
+    # workflow_step -> x-shashu-workflow-step (Gantt / Agent Intelligence)
     step = workflow_step if workflow_step is not None else _get_workflow_step_from_n8n()
     if step:
-        headers["x-trustgate-workflow-step"] = step
+        headers["x-shashu-workflow-step"] = step
 
     # System metadata with x-trustlog- prefix
     headers["x-trustlog-os"] = platform.system().lower()
@@ -213,27 +213,27 @@ def build_shashu_headers(
         metadata = dict(get_source_tool_metadata())
         if source_tool_override:
             metadata.update(source_tool_override)
-        headers["x-trustgate-source-tool"] = json.dumps(metadata)
+        headers["x-shashu-source-tool"] = json.dumps(metadata)
 
     # --- TRACING INJECTION ---
     # If the user is inside a 'with tracer.span():' block, use that context.
     if tracer.is_active:
-        headers["x-trustgate-trace-id"] = tracer.trace_id
-        headers["x-trustgate-span-id"] = tracer.current_span_id or ""
+        headers["x-shashu-trace-id"] = tracer.trace_id
+        headers["x-shashu-span-id"] = tracer.current_span_id or ""
         # Parent of the current span (so gateway can build hierarchy; empty when in root span)
-        headers["x-trustgate-parent-id"] = tracer.parent_span_id or ""
+        headers["x-shashu-parent-id"] = tracer.parent_span_id or ""
     elif tracer.is_a2a_hop:
         # WP-A2A-4 (ADR-007 §0): serving a captured inbound flow — PROPAGATE the
         # captured trace id (do NOT mint a new one) so cross-agent lineage forms.
-        headers["x-trustgate-trace-id"] = tracer.trace_id
+        headers["x-shashu-trace-id"] = tracer.trace_id
     else:
-        if "x-trustgate-trace-id" not in headers:
-            headers["x-trustgate-trace-id"] = _get_trace_id()
+        if "x-shashu-trace-id" not in headers:
+            headers["x-shashu-trace-id"] = _get_trace_id()
 
     # --- SESSION (one resolution, every client) ---
     resolved_session = _resolve_session_id(session_id, origin_session_id)
     if resolved_session:
-        headers["x-trustgate-session-id"] = str(resolved_session)
+        headers["x-shashu-session-id"] = str(resolved_session)
 
     # --- A2A OUTBOUND PROPAGATION (WP-A2A-4 / ADR-007 §0, §4.1 locked) ---
     # ONLY when this process captured an inbound flow (it is a mid-flow hop) do we
@@ -247,8 +247,8 @@ def build_shashu_headers(
     if tracer.is_a2a_hop:
         inbound_caller = tracer.inbound_caller_agent_id
         if inbound_caller:
-            headers["x-trustgate-caller-agent-id"] = str(inbound_caller)
-        headers["x-trustgate-hop-depth"] = str(tracer.outbound_hop_depth)
+            headers["x-shashu-caller-agent-id"] = str(inbound_caller)
+        headers["x-shashu-hop-depth"] = str(tracer.outbound_hop_depth)
 
     # All keys lowercase for consistent gateway parsing (design constraint)
     return {k.lower(): v for k, v in headers.items()}
@@ -283,10 +283,10 @@ def build_invocation_headers(
     resolved_session = session_id if session_id is not None else tracer.session_id
 
     headers: dict[str, str] = {
-        "x-trustgate-trace-id": str(resolved_trace),
-        "x-trustgate-caller-agent-id": str(caller_agent_id),
-        "x-trustgate-hop-depth": str(resolved_hop),
+        "x-shashu-trace-id": str(resolved_trace),
+        "x-shashu-caller-agent-id": str(caller_agent_id),
+        "x-shashu-hop-depth": str(resolved_hop),
     }
     if resolved_session:
-        headers["x-trustgate-session-id"] = str(resolved_session)
+        headers["x-shashu-session-id"] = str(resolved_session)
     return {k.lower(): v for k, v in headers.items()}

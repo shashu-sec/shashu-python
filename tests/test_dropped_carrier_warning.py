@@ -27,7 +27,7 @@ case it must not, and never on the case it must.
 
 The two ARE distinguishable, from two observation points taken together:
 
-  * the transport sees the wire, and rows 1-2 carry ``x-trustgate-decision``
+  * the transport sees the wire, and rows 1-2 carry ``x-shashu-decision``
     there while rows 3-4 do not;
   * :func:`shashu.decision_from` sees what the caller was actually handed.
 
@@ -65,10 +65,10 @@ _ANSWER = {
 }
 
 _HEADERS = {
-    "x-trustgate-decision": "allow_altered",
-    "x-trustgate-code": "pii_output",
+    "x-shashu-decision": "allow_altered",
+    "x-shashu-code": "pii_output",
     "x-request-id": "req-1",
-    "x-trustgate-inspection": "input=checked;output=checked",
+    "x-shashu-inspection": "input=checked;output=checked",
 }
 
 
@@ -114,8 +114,7 @@ def test_the_wire_still_carries_the_decision_without_the_flag(mock_gateway):
 
     with_flag = _chat(mock_gateway, include_headers=True).invoke("hi")
     assert (
-        with_flag.response_metadata["headers"]["x-trustgate-decision"]
-        == "allow_altered"
+        with_flag.response_metadata["headers"]["x-shashu-decision"] == "allow_altered"
     )
 
     without_flag = _chat(mock_gateway, include_headers=False).invoke("hi")
@@ -200,13 +199,13 @@ def test_silent_when_the_body_carried_the_decision(mock_gateway, caplog):
     """The body is a carrier too. A decision read off it is a decision read."""
     mock_gateway.responder = lambda request: (
         200,
-        {**_ANSWER, "trustgate": {"decision": "allow"}},
+        {**_ANSWER, "shashu": {"decision": "allow"}},
         _HEADERS,
     )
     _chat(mock_gateway, include_headers=False).invoke("hi")  # arms the wire flag
 
     with caplog.at_level(logging.WARNING, logger="shashu.decision"):
-        read = decision_from({"trustgate": {"decision": "allow"}}, None)
+        read = decision_from({"shashu": {"decision": "allow"}}, None)
 
     assert read is not None
     assert _warnings(caplog) == []
