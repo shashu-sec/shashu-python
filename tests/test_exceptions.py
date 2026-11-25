@@ -337,9 +337,9 @@ def test_400_content_filter_is_a_content_filter_not_a_bad_request():
     with pytest.raises(ShashuContentFilterError) as ei:
         _call(_captured(400, SECURITY_BLOCK_400_JAILBREAK))
     exc = ei.value
-    assert not isinstance(
-        exc, ShashuBadRequestError
-    ), "a content block must not be catchable as a malformed request"
+    assert not isinstance(exc, ShashuBadRequestError), (
+        "a content block must not be catchable as a malformed request"
+    )
     assert exc.status_code == 400
     assert exc.type == "content_filter"
     # The finding survives to the caller — this is the field that says WHICH

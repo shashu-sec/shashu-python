@@ -11,11 +11,12 @@ response can't be mistaken for a normal one.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
 import httpx
 
 from shashu._credential import CredentialResolver, TokenProvider, retry_sync_response
+from shashu._joiner import freeze_body
 from shashu._transport import _ShashuTransport
 from shashu.audit import _Audit
 from shashu.context import (
@@ -221,6 +222,30 @@ class Shashu:
         if aid:
             self._agent_id = aid
 
+    def _frozen_sender(
+        self,
+        path: str,
+        body: dict,
+        headers: dict[str, str],
+    ) -> Callable[[], httpx.Response]:
+        """Build body and headers ONCE; the retry loop only re-sends them.
+
+        Authorization is overlaid from the resolver so a pass_expired refresh
+        is the only allowed difference across attempts.
+        """
+        join = isinstance(getattr(self._client, "_transport", None), _ShashuTransport)
+        payload = freeze_body(dict(body), join=join)
+        frozen = {k: v for k, v in headers.items() if k.lower() != "authorization"}
+
+        def _send() -> httpx.Response:
+            outbound = dict(frozen)
+            token = self._resolver.get()
+            if token:
+                outbound["authorization"] = f"Bearer {token}"
+            return self._client.post(path, json=payload, headers=outbound)
+
+        return _send
+
     def _post_chat_completions(
         self,
         body: dict,
@@ -233,17 +258,15 @@ class Shashu:
         Raises the typed shashu.exceptions hierarchy on non-2xx, and
         ShashuContentFilterError on a 200 with finish_reason=content_filter.
         """
-
-        def _send() -> httpx.Response:
-            return self._client.post(
-                "/v1/chat/completions",
-                json=body,
-                headers=self._headers(
-                    workflow_step=workflow_step,
-                    source_tool_override=source_tool_override,
-                    session_id=session_id,
-                ),
-            )
+        _send = self._frozen_sender(
+            "/v1/chat/completions",
+            body,
+            self._headers(
+                workflow_step=workflow_step,
+                source_tool_override=source_tool_override,
+                session_id=session_id,
+            ),
+        )
 
         response = execute_with_retry_sync(_send, self._retry_policy)
         if self._resolver.uses_provider:
@@ -273,12 +296,11 @@ class Shashu:
     ) -> dict:
         """POST to /v1/audit/events for vendor-chokepoint audit ingestion."""
 
-        def _send() -> httpx.Response:
-            return self._client.post(
-                "/v1/audit/events",
-                json=body,
-                headers=self._headers(workflow_step=workflow_step),
-            )
+        _send = self._frozen_sender(
+            "/v1/audit/events",
+            body,
+            self._headers(workflow_step=workflow_step),
+        )
 
         response = execute_with_retry_sync(_send, self._retry_policy)
         if self._resolver.uses_provider:

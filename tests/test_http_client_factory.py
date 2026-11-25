@@ -233,9 +233,9 @@ def test_the_losing_ambient_declaration_is_discarded_not_deferred(mock_gateway):
         client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
     _, second = mock_gateway.requests
-    assert (
-        second.shashu_metadata is None
-    ), "the ambient declaration that lost to an explicit one turned up on the next call"
+    assert second.shashu_metadata is None, (
+        "the ambient declaration that lost to an explicit one turned up on the next call"
+    )
 
 
 async def test_explicit_rag_context_wins_over_the_ambient_declaration_async(
@@ -296,9 +296,9 @@ def test_ambiguous_ambient_state_sends_nothing_rather_than_merging(mock_gateway)
         declare_retrieval([_Unreadable(), _Unreadable()], corpus="handbook")
         client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
-    assert (
-        mock_gateway.only.shashu_metadata is None
-    ), "an unreadable declaration was merged into something sendable"
+    assert mock_gateway.only.shashu_metadata is None, (
+        "an unreadable declaration was merged into something sendable"
+    )
 
 
 def test_an_unreadable_declaration_does_not_borrow_the_previous_one(mock_gateway):

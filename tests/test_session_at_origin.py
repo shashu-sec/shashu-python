@@ -54,9 +54,9 @@ def test_an_origin_create_sends_the_header(mock_gateway):
     with Shashu(base_url=mock_gateway.url, api_key="k") as tg:
         tg.chat.completions.create(model="m", messages=_MESSAGES)
 
-    assert mock_gateway.only.headers.get(
-        _SESSION
-    ), "an origin create() sent no session id"
+    assert mock_gateway.only.headers.get(_SESSION), (
+        "an origin create() sent no session id"
+    )
 
 
 def test_one_client_many_creates_is_one_session(mock_gateway):
@@ -148,9 +148,9 @@ async def test_async_an_origin_create_sends_the_header(mock_gateway):
     async with AsyncShashu(base_url=mock_gateway.url, api_key="k") as tg:
         await tg.chat.completions.create(model="m", messages=_MESSAGES)
 
-    assert mock_gateway.only.headers.get(
-        _SESSION
-    ), "an origin async create() sent no session id"
+    assert mock_gateway.only.headers.get(_SESSION), (
+        "an origin async create() sent no session id"
+    )
 
 
 async def test_async_one_client_many_creates_is_one_session(mock_gateway):

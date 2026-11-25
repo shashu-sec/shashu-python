@@ -81,9 +81,9 @@ def test_entry_point_warns_with_version_reason_and_replacement(
         call(_ADDRESS)
 
     messages = [str(w.message) for w in caught if w.category is DeprecationWarning]
-    assert (
-        len(messages) == 1
-    ), f"expected exactly one DeprecationWarning, got {messages}"
+    assert len(messages) == 1, (
+        f"expected exactly one DeprecationWarning, got {messages}"
+    )
     message = messages[0]
 
     assert f"shashu.{name}()" in message, message
@@ -107,9 +107,9 @@ def test_the_warning_is_reported_against_the_caller(name, call, pristine_provide
         call(_ADDRESS)
 
     reported = caught[0].filename
-    assert reported.endswith(
-        "test_patch_deprecation.py"
-    ), f"warning reported against {reported}; it must point at the caller"
+    assert reported.endswith("test_patch_deprecation.py"), (
+        f"warning reported against {reported}; it must point at the caller"
+    )
 
 
 def test_the_kill_switch_does_not_swallow_the_warning(monkeypatch, pristine_providers):

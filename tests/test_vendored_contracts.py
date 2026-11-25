@@ -55,9 +55,9 @@ def _digest(path: Path) -> str:
 @pytest.mark.parametrize("name", sorted(PINNED))
 def test_vendored_contract_is_unmodified(name: str) -> None:
     path = CONTRACTS / name
-    assert (
-        path.is_file()
-    ), f"{name} is missing from contracts/ -- the copy is gone, not merely stale"
+    assert path.is_file(), (
+        f"{name} is missing from contracts/ -- the copy is gone, not merely stale"
+    )
     assert _digest(path) == PINNED[name], (
         f"{name} is not the copy that was vendored.\n"
         "If you refreshed it from the gateway, update the digest here AND the row in\n"

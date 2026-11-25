@@ -172,9 +172,9 @@ class TestAbsence:
         with Shashu(base_url=mock_gateway.url, api_key="k") as tg:
             result = tg.chat.completions.create(**_BODY)
 
-        assert (
-            "shashu" not in result
-        ), "the SDK invented a decision on a response that carried none"
+        assert "shashu" not in result, (
+            "the SDK invented a decision on a response that carried none"
+        )
         assert shashu_decision(result) is None
         assert result["choices"][0]["message"]["content"] == "ok"
 
@@ -406,9 +406,9 @@ class TestBothCarriers:
         with Shashu(base_url=mock_gateway.url, api_key="k") as tg:
             d = shashu_decision(tg.chat.completions.create(**_BODY))
         assert d.carriers == ("body", "headers")
-        assert d.altered == {
-            "input_spans": 2
-        }, "the header-only reading won over the body"
+        assert d.altered == {"input_spans": 2}, (
+            "the header-only reading won over the body"
+        )
 
     def test_a_disagreement_is_reported_not_silently_resolved(self, mock_gateway):
         """One object, three placements — if two disagree, something is wrong.

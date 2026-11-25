@@ -36,9 +36,9 @@ def test_build_trustgate_headers():
     assert "x-shashu-source" in headers
     assert "x-shashu-source-tool" in headers
     for key in headers:
-        assert (
-            key == key.lower()
-        ), "header keys must be lowercase for Node.js/gateway parity"
+        assert key == key.lower(), (
+            "header keys must be lowercase for Node.js/gateway parity"
+        )
     meta = json.loads(headers["x-shashu-source-tool"])
     assert meta["sdk_version"] == __version__
     assert "arch" in meta

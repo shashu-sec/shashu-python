@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import json
 import sys
+from json import loads as _stdlib_loads
 from typing import Any
 
 import httpx
@@ -106,28 +107,40 @@ def _readable_json_body(request: httpx.Request) -> bytes | None:
     return bytes(raw)
 
 
-def join_retrieval(request: httpx.Request) -> None:
-    """Attach the carried declaration to ``request``, in place. Never raises."""
-    # The zero-cost guard: one ContextVar read, before anything is touched.
-    if not has_events():
-        return
+def freeze_body(body: dict, *, join: bool) -> dict:
+    """Join the declaration once (when the default transport is in use) and
+    return the dict the retry loop will send with httpx ``json=``.
 
-    # Checked second, so the kill switch costs nothing on the common path. A
-    # bus populated before the switch flipped is dropped, not sent.
+    ``join`` is false when the caller supplied their own transport.
+    """
+    payload = dict(body)
+    if not join:
+        return payload
+    content = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
+    request = httpx.Request("POST", "https://join.invalid/", content=content)
+    join_retrieval(request)
+    raw = getattr(request, "_content", None)
+    if isinstance(raw, (bytes, bytearray)):
+        parsed = _stdlib_loads(bytes(raw))
+        if isinstance(parsed, dict):
+            return parsed
+    return payload
+
+
+def apply_declaration_to_body(body: dict) -> bool:
+    """Attach the carried declaration to ``body`` once. Consumes the bus.
+
+    Returns True when ``body`` was mutated. Called by the transport joiner and
+    by the client *before* the retry loop, so every attempt of one logical
+    call sends the same bytes.
+    """
+    if not has_events():
+        return False
     if is_disabled():
         clear()
-        return
-
-    raw = _readable_json_body(request)
-    if raw is None:
-        return
-    try:
-        body = json.loads(raw)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return
-    if not isinstance(body, dict):
-        return
-
+        return False
     metadata = (
         body.get("shashu_metadata")
         if isinstance(body.get("shashu_metadata"), dict)
@@ -139,7 +152,6 @@ def join_retrieval(request: httpx.Request) -> None:
     explicit_mem = (
         isinstance(metadata, dict) and metadata.get("memory_context") is not None
     )
-
     events = snapshot()
     clear()
     rag_events = (
@@ -151,11 +163,30 @@ def join_retrieval(request: httpx.Request) -> None:
     context = build_rag_context(rag_events) if rag_events else None
     memory_context = build_memory_context(mem_events) if mem_events else None
     if context is None and memory_context is None:
-        return
+        return False
     if context is not None:
         attach_rag_context(body, context)
     if memory_context is not None:
         attach_memory_context(body, memory_context)
+    return True
+
+
+def join_retrieval(request: httpx.Request) -> None:
+    """Attach the carried declaration to ``request``, in place. Never raises."""
+    # Zero-cost guard: one ContextVar read, before the body is touched.
+    if not has_events():
+        return
+    raw = _readable_json_body(request)
+    if raw is None:
+        return
+    try:
+        body = json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return
+    if not isinstance(body, dict):
+        return
+    if not apply_declaration_to_body(body):
+        return
     encoded = json.dumps(body).encode("utf-8")
     request._content = encoded
     request.stream = _replacement_body_for(request)(encoded)

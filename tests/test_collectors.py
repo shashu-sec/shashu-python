@@ -369,9 +369,9 @@ def test_carrier_does_not_outlive_its_chain(mock_gateway, lcel_chain):
     ) | GatewayChatModel(gateway_url=mock_gateway.url)
     no_retrieval.invoke({"ctx": "nothing was retrieved"})
 
-    assert (
-        mock_gateway.only.shashu_metadata is None
-    ), "the previous chain's retrieval leaked into an unrelated model call"
+    assert mock_gateway.only.shashu_metadata is None, (
+        "the previous chain's retrieval leaked into an unrelated model call"
+    )
 
 
 def test_carrier_does_not_outlive_its_chain_for_a_raw_client_call(
@@ -407,9 +407,9 @@ def test_collector_plus_explicit_declaration_dedupes_documents(mock_gateway):
     docs = CanaryRetriever(canary=canary).invoke("q")
     declare_retrieval(docs, corpus="policy_docs_v2", query="q", source="langchain")
 
-    assert (
-        len(bus_snapshot()) == 2
-    ), "the double declaration this test is about did not happen"
+    assert len(bus_snapshot()) == 2, (
+        "the double declaration this test is about did not happen"
+    )
 
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
 
@@ -432,9 +432,9 @@ def test_dedupe_keeps_documents_the_second_event_adds(mock_gateway):
         source="langchain",
     )
 
-    assert (
-        len(bus_snapshot()) == 2
-    ), "the double declaration this test is about did not happen"
+    assert len(bus_snapshot()) == 2, (
+        "the double declaration this test is about did not happen"
+    )
 
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
 
@@ -699,9 +699,9 @@ def test_llamaindex_collector_plus_explicit_declaration_dedupes(mock_gateway):
     nodes = CanaryLlamaRetriever(canary).retrieve("q")
     declare_retrieval(nodes, corpus="docs_v2", source="llamaindex")
 
-    assert (
-        len(bus_snapshot()) == 2
-    ), "the double declaration this test is about did not happen"
+    assert len(bus_snapshot()) == 2, (
+        "the double declaration this test is about did not happen"
+    )
 
     post_to_gateway(mock_gateway.url, {"model": "m", "messages": []})
 

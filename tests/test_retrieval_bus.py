@@ -327,9 +327,9 @@ async def test_eight_interleaved_tasks_never_cross_contaminate(
         previews = " ".join(d["preview"] for d in ctx["docs"])
         assert f"task-nonce-{i:02d}" in previews
         others = {f"task-nonce-{j:02d}" for j in range(8)} - {f"task-nonce-{i:02d}"}
-        assert not any(
-            o in previews for o in others
-        ), f"task {i} saw another task's docs"
+        assert not any(o in previews for o in others), (
+            f"task {i} saw another task's docs"
+        )
 
 
 # --- 6. OVERSIZE -----------------------------------------------------------

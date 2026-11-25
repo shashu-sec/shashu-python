@@ -20,11 +20,12 @@ dispatch as the sync client), and a 200 response with
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Awaitable, Callable, Optional
 
 import httpx
 
 from shashu._credential import CredentialResolver, TokenProvider, retry_async_response
+from shashu._joiner import freeze_body
 from shashu._transport import _AsyncShashuTransport
 from shashu.audit import build_audit_event_payload
 from shashu.context import (
@@ -231,6 +232,27 @@ class AsyncShashu:
             origin_session_id=self._session_id,
         )
 
+    def _frozen_sender(
+        self,
+        path: str,
+        body: dict,
+        headers: dict[str, str],
+    ) -> Callable[[], Awaitable[httpx.Response]]:
+        join = isinstance(
+            getattr(self._client, "_transport", None), _AsyncShashuTransport
+        )
+        payload = freeze_body(dict(body), join=join)
+        frozen = {k: v for k, v in headers.items() if k.lower() != "authorization"}
+
+        async def _send() -> httpx.Response:
+            outbound = dict(frozen)
+            token = await self._resolver.aget()
+            if token:
+                outbound["authorization"] = f"Bearer {token}"
+            return await self._client.post(path, json=payload, headers=outbound)
+
+        return _send
+
     async def _async_headers(
         self,
         workflow_step: str | None = None,
@@ -293,16 +315,12 @@ class AsyncShashu:
     ) -> dict:
         """POST to /v1/chat/completions with Shashu headers. Raises ShashuPolicyViolation on 403."""
 
-        async def _send() -> httpx.Response:
-            return await self._client.post(
-                "/v1/chat/completions",
-                json=body,
-                headers=await self._async_headers(
-                    workflow_step=workflow_step,
-                    source_tool_override=source_tool_override,
-                    session_id=session_id,
-                ),
-            )
+        headers = await self._async_headers(
+            workflow_step=workflow_step,
+            source_tool_override=source_tool_override,
+            session_id=session_id,
+        )
+        _send = self._frozen_sender("/v1/chat/completions", body, headers)
 
         response = await execute_with_retry_async(_send, self._retry_policy)
         if self._resolver.uses_provider:
@@ -326,12 +344,8 @@ class AsyncShashu:
     ) -> dict:
         """POST to /v1/audit/events for vendor-chokepoint audit ingestion."""
 
-        async def _send() -> httpx.Response:
-            return await self._client.post(
-                "/v1/audit/events",
-                json=body,
-                headers=await self._async_headers(workflow_step=workflow_step),
-            )
+        headers = await self._async_headers(workflow_step=workflow_step)
+        _send = self._frozen_sender("/v1/audit/events", body, headers)
 
         response = await execute_with_retry_async(_send, self._retry_policy)
         if self._resolver.uses_provider:

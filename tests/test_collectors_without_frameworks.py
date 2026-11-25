@@ -123,9 +123,9 @@ def test_langchain_module_imports_and_install_noops_without_langchain():
         """
     )
     assert result["available"] is False
-    assert (
-        result["install"] is False
-    ), "install() claimed to be live with no langchain-core"
+    assert result["install"] is False, (
+        "install() claimed to be live with no langchain-core"
+    )
     assert result["is_installed"] is False
     assert result["handler_constructible"] == "c"
     assert result["helper"] == "c"
@@ -147,9 +147,9 @@ def test_llamaindex_module_imports_and_install_noops_without_llamaindex():
         """
     )
     assert result["available"] is False
-    assert (
-        result["install"] is False
-    ), "install() claimed to be live with no llama-index-core"
+    assert result["install"] is False, (
+        "install() claimed to be live with no llama-index-core"
+    )
     assert result["is_installed"] is False
     assert result["handler_constructible"] == "c"
 
