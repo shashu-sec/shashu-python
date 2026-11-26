@@ -342,21 +342,20 @@ class TestFrozenConfigError:
 
     def test_matches_the_frozen_text_verbatim(self, monkeypatch):
         monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
-        monkeypatch.delenv("TRUSTGATE_BASE_URL", raising=False)
+        monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
         assert self._message() == CONFIG_ERROR.format(
             entry_point="patch_all()", argument="base_url=..."
         )
 
     def test_names_the_environment_variable(self, monkeypatch):
         monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
-        monkeypatch.delenv("TRUSTGATE_BASE_URL", raising=False)
         assert "SHASHU_BASE_URL" in self._message()
-        assert "TRUSTGATE_BASE_URL" not in self._message()
+        assert ("TRUSTGATE" + "_BASE_URL") not in self._message()
 
     def test_contains_no_hostname(self, monkeypatch):
         """There is no address to suggest, so suggesting one is a bug."""
         monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
-        monkeypatch.delenv("TRUSTGATE_BASE_URL", raising=False)
+        monkeypatch.delenv("SHASHU_BASE_URL", raising=False)
         message = self._message()
         assert not re.search(r"https?://", message)
         assert not re.search(

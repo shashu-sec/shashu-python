@@ -48,7 +48,7 @@ MAX_QUERY_CHARS = 4096
 #: One retrieval declaration: ``{"corpus", "query", "source", "docs"}``.
 RetrievalEvent = dict[str, Any]
 
-_BUS: ContextVar[tuple[RetrievalEvent, ...]] = ContextVar("trustgate_retrieval_bus")
+_BUS: ContextVar[tuple[RetrievalEvent, ...]] = ContextVar("shashu_retrieval_bus")
 
 
 def _current() -> tuple[RetrievalEvent, ...]:

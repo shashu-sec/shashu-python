@@ -46,7 +46,7 @@ def _docs(nonce: str, n: int = 2) -> list[dict]:
 
 
 def test_declaration_reaches_the_wire_from_the_sync_client(mock_gateway):
-    with Shashu(base_url=mock_gateway.url, api_key="tg_sk_test") as tg:
+    with Shashu(base_url=mock_gateway.url, api_key="shashu_sk_test") as tg:
         declare_retrieval(_docs("sync"), corpus="handbook", query="q")
         tg.chat.completions.create(**_BODY)
 
@@ -57,7 +57,7 @@ def test_declaration_reaches_the_wire_from_the_sync_client(mock_gateway):
 
 
 async def test_declaration_reaches_the_wire_from_the_async_client(mock_gateway):
-    async with AsyncShashu(base_url=mock_gateway.url, api_key="tg_sk_test") as tg:
+    async with AsyncShashu(base_url=mock_gateway.url, api_key="shashu_sk_test") as tg:
         declare_retrieval(_docs("async"), corpus="handbook", query="q")
         await tg.chat.completions.create(**_BODY)
 

@@ -1,11 +1,11 @@
 # shashu
 
-Python client for **SHASHU by Trustgate AI**, a self-hosted AI security gateway for
+Python client for **SHASHU**, a self-hosted AI security gateway for
 regulated industries. There is no default gateway hostname — you point the
 client at your own address, and it raises a configuration error rather than
 guessing. After the first mention, this document says **SHASHU**.
 
-Wire names `x-shashu-*`, `shashu_metadata`, and the `tg_sk_` key prefix
+Wire names `x-shashu-*`, `shashu_metadata`, and the `shashu_sk_` key prefix
 are protocol names and are unchanged.
 
 Requires Python 3.9–3.12.
@@ -38,7 +38,7 @@ Key:
 
 ```python
 from shashu import Shashu
-tg = Shashu(base_url="https://your-shashu-gateway.example", api_key="tg_sk_...")
+tg = Shashu(base_url="https://your-shashu-gateway.example", api_key="shashu_sk_...")
 ```
 
 Cloud pass (the callable is yours; SHASHU never calls Entra, Google or AWS):
@@ -88,7 +88,7 @@ from shashu import Shashu
 tg = Shashu(base_url="https://your-shashu-gateway.example")
 ```
 
-`api_key` is the SHASHU agent key (`tg_sk_...`) sent as
+`api_key` is the SHASHU agent key (`shashu_sk_...`) sent as
 `Authorization: Bearer`. Pass it explicitly, or leave it out and it is read
 from `SHASHU_API_KEY`, falling back to `SHASHU_API_KEY` (warns once).
 
@@ -126,7 +126,7 @@ from shashu import Shashu
 
 tg = Shashu(
     base_url="https://your-shashu-gateway.example",
-    api_key="tg_sk_...",   # or the SHASHU_API_KEY environment variable
+    api_key="shashu_sk_...",   # or the SHASHU_API_KEY environment variable
 )
 
 response = tg.chat.completions.create(
@@ -250,7 +250,7 @@ from shashu import AsyncShashu
 
 async with AsyncShashu(
     base_url="https://your-shashu-gateway.example",
-    api_key="tg_sk_...",
+    api_key="shashu_sk_...",
 ) as tg:
     response = await tg.chat.completions.create(
         model="gpt-4o",
@@ -285,7 +285,7 @@ from shashu import ShashuGeminiClient
 
 client = ShashuGeminiClient(
     base_url="https://your-gateway.example",
-    api_key="tg_sk_...",
+    api_key="shashu_sk_...",
 )
 response = client.generate_content(model="gemini-1.5-flash", contents="Hello")
 ```
@@ -415,7 +415,7 @@ nothing is patched and nothing has to be passed to the call:
 ```python
 from shashu import Shashu, declare_retrieval
 
-tg = Shashu(base_url="https://your-shashu-gateway.example", api_key="tg_sk_...")
+tg = Shashu(base_url="https://your-shashu-gateway.example", api_key="shashu_sk_...")
 
 def retrieve(question):
     docs = vectorstore.similarity_search(question, k=5)
@@ -578,7 +578,7 @@ non-streaming, no patching.
 
 ```bash
 export SHASHU_BASE_URL=https://your-gateway.example
-export SHASHU_API_KEY=tg_sk_...
+export SHASHU_API_KEY=shashu_sk_...
 export SHASHU_MODEL=gpt-4o-mini          # a route in your model_config.json
 pip install "shashu-ai[langchain]" langchain
 python examples/langchain_agent_demo.py

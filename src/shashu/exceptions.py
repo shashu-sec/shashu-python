@@ -2,7 +2,7 @@
 Shashu SDK exception hierarchy.
 
 Every shape named below is a verbatim capture from a running gateway, taken with
-``sdks/e2e/capture_error_contract.py`` in the trustgate-ai repo. That harness is
+``sdks/e2e/capture_error_contract.py`` in the shashu repo. That harness is
 the source of truth for this module; a claim that cannot be reproduced with it
 does not belong here. The previous version of this docstring was derived from an
 investigation write-up and got three things wrong — see CHANGELOG 0.10.0.
@@ -38,11 +38,11 @@ not the discriminator this module once called it.
 
 **A 401 is not always about your key.** The gateway's own auth failure sends
 ``type="invalid_request_error"`` with ``message`` either
-``"Invalid TrustGate API Key"`` or ``"Not authenticated"`` (the latter with a
+``"Invalid SHASHU key"`` or ``"Not authenticated"`` (the latter with a
 ``WWW-Authenticate: Bearer`` header). A 401 carrying
 ``type="authentication_error"`` and a message prefixed
-``"TrustGate Provider Error: "`` is a **pass-through**: the gateway's own stored
-provider credential was rejected upstream. Your ``tg_sk_`` key is fine and
+``"SHASHU Provider Error: "`` is a **pass-through**: the gateway's own stored
+provider credential was rejected upstream. Your ``shashu_sk_`` key is fine and
 rotating it changes nothing — a gateway operator has to fix the provider secret.
 The same is true of 403 (``ProviderPermissionError``), 404, 429 and the 5xx
 family. This module used to attribute ``authentication_error`` to the gateway's
@@ -65,7 +65,7 @@ gets reworded, and it is not a contract. ``ShashuBudgetExceededError`` is
 still exported so existing ``except`` clauses import, but nothing raises it —
 every 403 is a ``ShashuPolicyViolation``. Catch ``ShashuPermissionError``
 to cover both. It will be raised again if and when the gateway ships a real
-discriminator (ticket TRUSTGATE-403-DISCRIMINATOR).
+discriminator (ticket SHASHU-403-DISCRIMINATOR).
 
 Pillar/severity are NOT in caller-facing bodies (they live in the audit log) and
 are intentionally absent here.
@@ -81,7 +81,7 @@ from typing import Any, Optional
 #: an upstream provider, whatever the status. Captured on 400/404 with the
 #: harness; the gateway builds it in one place (``proxy/processor.py``) for the
 #: whole provider-error family.
-_PROVIDER_ERROR_PREFIX = "TrustGate Provider Error:"
+_PROVIDER_ERROR_PREFIX = "SHASHU Provider Error:"
 
 
 class ShashuError(Exception):
@@ -153,11 +153,11 @@ class ShashuAuthenticationError(ShashuError):
     Two different producers land here and they need opposite fixes:
 
     * the **gateway's own** agent-key check — missing, unknown, deactivated or
-      rotated ``tg_sk_`` key. ``type="invalid_request_error"``, message
-      ``"Invalid TrustGate API Key"`` or ``"Not authenticated"``. Fix: your key.
+      rotated ``shashu_sk_`` key. ``type="invalid_request_error"``, message
+      ``"Invalid SHASHU key"`` or ``"Not authenticated"``. Fix: your key.
     * a **provider pass-through** — the gateway's stored provider credential was
       rejected upstream. ``type="authentication_error"``, message prefixed
-      ``"TrustGate Provider Error: "``. Your key is fine; rotating it changes
+      ``"SHASHU Provider Error: "``. Your key is fine; rotating it changes
       nothing. Fix: a gateway operator replaces the provider secret.
 
     ``is_provider_passthrough`` tells them apart.
@@ -222,8 +222,8 @@ class ShashuBudgetExceededError(ShashuPermissionError):
     Kept exported so existing ``except ShashuBudgetExceededError`` clauses
     still import. Catch :class:`ShashuPermissionError` to cover budget and
     policy together. This class becomes reachable again if the gateway ships a
-    real discriminator (ticket TRUSTGATE-403-DISCRIMINATOR,
-    https://github.com/aisquad001/trustgate-ai/issues/736).
+    real discriminator (ticket SHASHU-403-DISCRIMINATOR,
+    https://github.com/shashu-sec/shashu/issues/736).
     """
 
 

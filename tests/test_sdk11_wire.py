@@ -1,4 +1,4 @@
-"""SDK 1.1.0: SHASHU wire names, ignored TrustGate names, busy-retry."""
+"""SDK 1.1.0: SHASHU wire names, ignored SHASHU names, busy-retry."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def sleeps(monkeypatch):
 
 
 def test_a_only_shashu_names_are_sent(mock_gateway):
-    with Shashu(base_url=mock_gateway.url, api_key="tg_sk_test") as tg:
+    with Shashu(base_url=mock_gateway.url, api_key="shashu_sk_test") as tg:
         tg.chat.completions.create(model="m", messages=MSG)
     headers = {k.lower(): v for k, v in mock_gateway.only.headers.items()}
     sent = [
@@ -94,7 +94,7 @@ def test_c_old_response_names_are_ignored():
             extra_headers={
                 "x-trustgate-decision": "block",
                 "x-trustgate-code": "jailbreak",
-                "TrustGate-Version": "2026-09-01",
+                "SHASHU-Version": "2026-09-01",
             },
             extra_body={"trustgate": {"decision": "block", "code": "jailbreak"}},
         )
@@ -109,7 +109,7 @@ def test_c_old_response_names_are_ignored():
 
 def test_d_shashu_metadata_is_sent_for_rag(mock_gateway):
     rag = {"v": 1, "corpus": "handbook", "docs": [{"id": "D", "preview": "p"}]}
-    with Shashu(base_url=mock_gateway.url, api_key="tg_sk_test") as tg:
+    with Shashu(base_url=mock_gateway.url, api_key="shashu_sk_test") as tg:
         tg.chat.completions.create(model="m", messages=MSG, rag_context=rag)
     meta = mock_gateway.only.shashu_metadata
     assert meta is not None
@@ -117,15 +117,15 @@ def test_d_shashu_metadata_is_sent_for_rag(mock_gateway):
     assert "trustgate_metadata" not in mock_gateway.only.body
 
 
-def test_e_tg_sk_and_token_provider_error_text():
+def test_e_shashu_sk_and_token_provider_error_text():
     with pytest.raises(ShashuConfigError) as ei:
         CredentialResolver(
-            api_key="tg_sk_x", token_provider=lambda: "p", require_one=True
+            api_key="shashu_sk_x", token_provider=lambda: "p", require_one=True
         )
     assert str(ei.value) == BOTH_OR_NEITHER
     assert BOTH_OR_NEITHER == "Give either a SHASHU key or a token provider, not both."
-    r = CredentialResolver(api_key="tg_sk_x", require_one=True)
-    assert r.get() == "tg_sk_x"
+    r = CredentialResolver(api_key="shashu_sk_x", require_one=True)
+    assert r.get() == "shashu_sk_x"
 
 
 @respx.mock
@@ -199,5 +199,5 @@ def test_f_openai_patch_owns_retries_vendor_max_retries_zero(monkeypatch):
 
     monkeypatch.setattr(openai.OpenAI, "__init__", _recording_init, raising=True)
     patch_openai(base_url=BASE)
-    openai.OpenAI(api_key="tg_sk_x")
+    openai.OpenAI(api_key="shashu_sk_x")
     assert recorded.get("max_retries") == 0

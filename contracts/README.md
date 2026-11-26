@@ -26,7 +26,7 @@ owed there. The envelope copy records, at its top, one drift it found in the
 gateway rather than reconciling it.
 
 **The gateway's canonical copy needs a paired change of its own.** Adding
-`trustgate_decision` and `is_trustgate_block` to this SDK's public surface is a
+`shashu_decision` and `is_shashu_block` to this SDK's public surface is a
 change to `sdk-surface.v1.md`, which is authored in the gateway repository.
 This repo's copy is updated; the gateway's is not, and there is no cross-repo
 sync to do it (see below). Whoever lands this is responsible for making the
@@ -41,7 +41,7 @@ a second sha256 in this file is a second fact to drift —
 that there is only ever one.
 
 `rag_context.v1.schema.json` is a **copy**. The single definition lives in the
-gateway repository (`aisquad001/trustgate-ai`) at the same path, and the four
+gateway repository (`aisquad001/shashu`) at the same path, and the four
 SDKs vendor it rather than restating its rules, so a payload that validates in
 one client validates in all of them.
 
@@ -51,7 +51,7 @@ changes there, this copy goes stale silently.
 
 That is a decision, not an oversight. Fetching the gateway's copy from this
 repo's CI needs a credential that can read a private repository, and this
-repository has none — measured 2026-09-05 against `aisquad001/trustgate-python`:
+repository has none — measured 2026-09-05 against `aisquad001/shashu-python`:
 no repository secrets, no Dependabot secrets, no secrets on the only
 environment (`pypi`, which publishes over tokenless OIDC Trusted Publishing),
 and `aisquad001` is a **User** account, so organisation secrets are impossible
@@ -71,7 +71,7 @@ can:
   the file but forgets either place the digest is written down also fails.
 
 **When the gateway repo becomes reachable from CI** (a fine-grained PAT with
-read access to `aisquad001/trustgate-ai`, or the two repos moving under one
+read access to `aisquad001/shashu`, or the two repos moving under one
 organisation), replace the manual step with a job that fetches
 `contracts/rag_context.v1.schema.json` from the gateway's default branch and
 compares its sha256 to the digest below. Until then, whoever changes the
@@ -79,7 +79,7 @@ contract in the gateway repo is responsible for refreshing the four SDK copies.
 
 * Taken from `origin/main` of the gateway repo on 2026-09-05
 * `sha256` of the copy, byte for byte identical to the source at that commit:
-  `25894f3aedbfe96e7e1cdd12ab56d1a316eed8b8fb4dcad603ed4c0d67574fee`
+  `4cf08786149c40c3a046787f5bcbf1cde9e780bb25008a0abbc894237c8a4b3f`
 
 To refresh it: copy the gateway file in verbatim, update the digest above and
 in the test, and re-run the suite — the payloads the SDK builds are validated

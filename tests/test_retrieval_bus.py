@@ -95,7 +95,7 @@ def patched_openai(mock_gateway):
     original_status_error = openai.OpenAI._make_status_error
     try:
         patch_openai(base_url=mock_gateway.url)
-        yield openai.OpenAI(api_key="tg_sk_test")
+        yield openai.OpenAI(api_key="shashu_sk_test")
     finally:
         openai.OpenAI.__init__ = original
         openai.OpenAI._make_status_error = original_status_error
@@ -649,7 +649,7 @@ def test_vendored_schema_is_the_copy_we_took():
     import hashlib
 
     digest = hashlib.sha256(_SCHEMA_PATH.read_bytes()).hexdigest()
-    assert digest == "25894f3aedbfe96e7e1cdd12ab56d1a316eed8b8fb4dcad603ed4c0d67574fee"
+    assert digest == "4cf08786149c40c3a046787f5bcbf1cde9e780bb25008a0abbc894237c8a4b3f"
 
 
 def test_every_contract_source_value_is_accepted(mock_gateway, sync_post):

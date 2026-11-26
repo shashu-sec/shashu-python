@@ -83,8 +83,8 @@ def _chat(gateway, **kwargs) -> ChatOpenAI:
     return ChatOpenAI(
         model="mock-model",
         base_url=f"{gateway.url}/v1",
-        api_key="tg_sk_test",
-        http_client=shashu_http_client(api_key="tg_sk_test"),
+        api_key="shashu_sk_test",
+        http_client=shashu_http_client(api_key="shashu_sk_test"),
         include_response_headers=True,
         max_retries=0,
         **kwargs,
@@ -115,7 +115,7 @@ def test_openai_keeps_the_body_envelope_but_langchain_drops_it(mock_gateway):
 
     # openai's own parsed object keeps it...
     raw = openai.OpenAI(
-        base_url=f"{mock_gateway.url}/v1", api_key="tg_sk_test", max_retries=0
+        base_url=f"{mock_gateway.url}/v1", api_key="shashu_sk_test", max_retries=0
     ).chat.completions.create(model="m", messages=[{"role": "user", "content": "hi"}])
     assert raw.model_extra["shashu"] == envelope
 
@@ -348,8 +348,10 @@ def test_the_caller_can_override_the_block_encoding(mock_gateway):
     llm = ChatOpenAI(
         model="mock-model",
         base_url=f"{mock_gateway.url}/v1",
-        api_key="tg_sk_test",
-        http_client=shashu_http_client(api_key="tg_sk_test", block_encoding="legacy"),
+        api_key="shashu_sk_test",
+        http_client=shashu_http_client(
+            api_key="shashu_sk_test", block_encoding="legacy"
+        ),
         max_retries=0,
     )
     llm.invoke("hi")
@@ -361,8 +363,8 @@ def test_the_caller_can_send_no_block_encoding_at_all(mock_gateway):
     llm = ChatOpenAI(
         model="mock-model",
         base_url=f"{mock_gateway.url}/v1",
-        api_key="tg_sk_test",
-        http_client=shashu_http_client(api_key="tg_sk_test", block_encoding=None),
+        api_key="shashu_sk_test",
+        http_client=shashu_http_client(api_key="shashu_sk_test", block_encoding=None),
         max_retries=0,
     )
     llm.invoke("hi")

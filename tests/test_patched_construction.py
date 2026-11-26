@@ -87,7 +87,7 @@ def test_patched_anthropic_client_constructs(gateway, pristine_providers):
     from shashu.patch import patch_anthropic
 
     patch_anthropic(base_url=gateway.url)
-    client = anthropic.Anthropic(api_key="tg_sk_test", max_retries=0)
+    client = anthropic.Anthropic(api_key="shashu_sk_test", max_retries=0)
     assert str(client.base_url).rstrip("/") == gateway.url.rstrip("/")
 
 
@@ -96,7 +96,7 @@ def test_patched_async_anthropic_client_constructs(gateway, pristine_providers):
     from shashu.patch import patch_anthropic
 
     patch_anthropic(base_url=gateway.url)
-    client = anthropic.AsyncAnthropic(api_key="tg_sk_test", max_retries=0)
+    client = anthropic.AsyncAnthropic(api_key="shashu_sk_test", max_retries=0)
     assert str(client.base_url).rstrip("/") == gateway.url.rstrip("/")
 
 
@@ -106,7 +106,7 @@ def test_patched_openai_client_constructs(gateway, pristine_providers):
     from shashu.patch import patch_openai
 
     patch_openai(base_url=gateway.url)
-    client = openai.OpenAI(api_key="tg_sk_test", max_retries=0)
+    client = openai.OpenAI(api_key="shashu_sk_test", max_retries=0)
     assert str(client.base_url).rstrip("/").endswith("/v1")
 
 
@@ -117,7 +117,7 @@ def test_patched_anthropic_client_reaches_the_gateway(gateway, pristine_provider
     from shashu.patch import patch_anthropic
 
     patch_anthropic(base_url=gateway.url)
-    client = anthropic.Anthropic(api_key="tg_sk_test", max_retries=0)
+    client = anthropic.Anthropic(api_key="shashu_sk_test", max_retries=0)
     client.messages.create(
         model="claude-sonnet-4-5",
         max_tokens=16,
@@ -144,7 +144,7 @@ def test_patched_openai_client_reaches_the_gateway(gateway, pristine_providers):
     from shashu.patch import patch_openai
 
     patch_openai(base_url=gateway.url)
-    client = openai.OpenAI(api_key="tg_sk_test", max_retries=0)
+    client = openai.OpenAI(api_key="shashu_sk_test", max_retries=0)
     client.chat.completions.create(
         model="gpt-4o", messages=[{"role": "user", "content": "hi"}]
     )
@@ -168,7 +168,7 @@ def test_the_joiner_still_attaches_on_a_patched_anthropic_client(
     from shashu.patch import patch_anthropic
 
     patch_anthropic(base_url=gateway.url)
-    client = anthropic.Anthropic(api_key="tg_sk_test", max_retries=0)
+    client = anthropic.Anthropic(api_key="shashu_sk_test", max_retries=0)
     declare_retrieval(["a confidential paragraph"], corpus="handbook")
     client.messages.create(
         model="claude-sonnet-4-5",
@@ -195,7 +195,7 @@ def test_the_joiner_still_attaches_on_a_patched_openai_client(
     from shashu.patch import patch_openai
 
     patch_openai(base_url=gateway.url)
-    client = openai.OpenAI(api_key="tg_sk_test", max_retries=0)
+    client = openai.OpenAI(api_key="shashu_sk_test", max_retries=0)
     declare_retrieval(["a confidential paragraph"], corpus="handbook")
     client.chat.completions.create(
         model="gpt-4o", messages=[{"role": "user", "content": "hi"}]

@@ -832,8 +832,8 @@ class _ResponseWithDecision(dict):
     the plain ``dict`` it has always been.
     """
 
-    __slots__ = ("_trustgate_decision",)
-    _trustgate_decision: Optional["Decision"]
+    __slots__ = ("_shashu_decision",)
+    _shashu_decision: Optional["Decision"]
 
 
 def carry_decision(body: Any, decision: Optional[Decision]) -> Any:
@@ -841,7 +841,7 @@ def carry_decision(body: Any, decision: Optional[Decision]) -> Any:
     if decision is None or not isinstance(body, dict):
         return body
     carried = _ResponseWithDecision(body)
-    carried._trustgate_decision = decision
+    carried._shashu_decision = decision
     return carried
 
 
@@ -873,7 +873,7 @@ def shashu_decision(obj: Any) -> Optional[Decision]:
     """
     try:
         if isinstance(obj, dict):
-            carried = getattr(obj, "_trustgate_decision", None)
+            carried = getattr(obj, "_shashu_decision", None)
             if isinstance(carried, Decision):
                 return carried
             return _build(_from_body(obj), None)

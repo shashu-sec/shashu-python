@@ -23,7 +23,7 @@ Intelligence dashboard.
 
 Auth, and where your provider key goes
 --------------------------------------
-The patches send Authorization: Bearer <tg_sk_...> — the credential the gateway
+The patches send Authorization: Bearer <shashu_sk_...> — the credential the gateway
 authenticates the AGENT with — and add no provider auth header of their own.
 
 Your provider key still reaches the gateway. Both provider SDKs build their own
@@ -52,7 +52,7 @@ not folded in here. openai 3.19.1 and later merge default_headers
 case-insensitively, so our "authorization" replaces theirs and only the
 Shashu key goes out; the defect remains on earlier openai releases.
 
-User-Agent is set to trustgate-python/0.4.0 via context.build_shashu_headers().
+User-Agent is set to shashu-python/0.4.0 via context.build_shashu_headers().
 
 Configuration is not optional. There is no default gateway address: an unset
 one raises ShashuConfigError rather than resolving to a vendor host (see
@@ -103,7 +103,7 @@ _PROVIDER_AUTH_HEADERS = frozenset(
 
 
 def _shashu_headers_only(
-    trustgate_headers: dict[str, str], existing: dict[str, str] | None
+    shashu_headers: dict[str, str], existing: dict[str, str] | None
 ) -> dict[str, str]:
     """Merge Shashu headers with existing, stripping any provider auth headers.
 
@@ -112,7 +112,7 @@ def _shashu_headers_only(
     here by construction — the module docstring says where it ends up.
     """
     existing = existing or {}
-    merged = {**trustgate_headers, **dict(existing)}
+    merged = {**shashu_headers, **dict(existing)}
     return {k: v for k, v in merged.items() if k.lower() not in _PROVIDER_AUTH_HEADERS}
 
 
@@ -359,7 +359,7 @@ def _apply_openai_patch(
 
     # build_shashu_headers returns lowercase keys (gateway requirement). We add
     # no provider auth header; openai still builds its own from api_key= later.
-    trustgate_headers = build_shashu_headers(workflow_step=workflow_step)
+    shashu_headers = build_shashu_headers(workflow_step=workflow_step)
 
     _original_init = openai.OpenAI.__init__
 
@@ -370,7 +370,7 @@ def _apply_openai_patch(
     ) -> None:
         kwargs["base_url"] = gateway_url
         existing = kwargs.get("default_headers") or {}
-        kwargs["default_headers"] = _shashu_headers_only(trustgate_headers, existing)
+        kwargs["default_headers"] = _shashu_headers_only(shashu_headers, existing)
         # The SDK owns busy-retry. The vendor client must not also retry 429/5xx.
         kwargs.setdefault("max_retries", 0)
         # Carries the retrieval joiner. Response classification is NOT here —
@@ -454,7 +454,7 @@ def _apply_anthropic_patch(
     )
 
     _workflow_step = workflow_step
-    trustgate_headers = build_shashu_headers(workflow_step=_workflow_step)
+    shashu_headers = build_shashu_headers(workflow_step=_workflow_step)
     patched: list[tuple[str, str | None]] = []
 
     # Patch client __init__: set base_url and merge Shashu headers. No provider
@@ -469,7 +469,7 @@ def _apply_anthropic_patch(
     ) -> None:
         kwargs["base_url"] = gateway_url
         existing = kwargs.get("default_headers") or {}
-        kwargs["default_headers"] = _shashu_headers_only(trustgate_headers, existing)
+        kwargs["default_headers"] = _shashu_headers_only(shashu_headers, existing)
         if kwargs.get("http_client") is None:
             kwargs["http_client"] = _joining_client(anthropic)
         _orig_sync(self, *args, **kwargs)
@@ -481,7 +481,7 @@ def _apply_anthropic_patch(
     ) -> None:
         kwargs["base_url"] = gateway_url
         existing = kwargs.get("default_headers") or {}
-        kwargs["default_headers"] = _shashu_headers_only(trustgate_headers, existing)
+        kwargs["default_headers"] = _shashu_headers_only(shashu_headers, existing)
         if kwargs.get("http_client") is None:
             kwargs["http_client"] = _joining_client(anthropic, is_async=True)
         _orig_async(self, *args, **kwargs)
@@ -563,7 +563,7 @@ def patch_anthropic(
        rejects. Use ``shashu.Shashu`` / ``shashu.AsyncShashu``.
        Behaviour is unchanged; removal is scheduled for a future major.
 
-    Auth: we send Authorization: Bearer <tg_sk_...> and add no provider auth
+    Auth: we send Authorization: Bearer <shashu_sk_...> and add no provider auth
     header. Your Anthropic key still travels — anthropic builds x-api-key from
     api_key= at request time, downstream of everything this patch can reach —
     but the gateway neither authenticates with it nor records it; it uses its

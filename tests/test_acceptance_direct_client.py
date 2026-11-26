@@ -162,7 +162,7 @@ _PROVIDER_ERROR = (
     400,
     {
         "error": {
-            "message": "TrustGate Provider Error: Invalid 'temperature': expected a number",
+            "message": "SHASHU Provider Error: Invalid 'temperature': expected a number",
             "type": "ProviderInvalidRequestError",
             "param": "temperature",
             "code": "invalid_request",
@@ -173,7 +173,7 @@ _PROVIDER_ERROR = (
 
 def test_acceptance_sync(mock_gateway):
     # 1 + 2 + 3 --------------------------------------------------------------
-    with Shashu(base_url=mock_gateway.url, api_key="tg_sk_acceptance") as tg:
+    with Shashu(base_url=mock_gateway.url, api_key="shashu_sk_acceptance") as tg:
         declare_retrieval(_DOCS, corpus="policy_docs_v2", query="expense approval")
         tg.chat.completions.create(model="gpt-4o-mini", messages=_MESSAGES)
 
@@ -223,7 +223,9 @@ def test_acceptance_sync(mock_gateway):
 
 
 async def test_acceptance_async(mock_gateway):
-    async with AsyncShashu(base_url=mock_gateway.url, api_key="tg_sk_acceptance") as tg:
+    async with AsyncShashu(
+        base_url=mock_gateway.url, api_key="shashu_sk_acceptance"
+    ) as tg:
         declare_retrieval(_DOCS, corpus="policy_docs_v2", query="expense approval")
         await tg.chat.completions.create(model="gpt-4o-mini", messages=_MESSAGES)
 

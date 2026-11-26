@@ -87,7 +87,7 @@ def client(gateway):
     original_status_error = openai.OpenAI._make_status_error
     try:
         patch_openai(base_url=gateway.url)
-        yield openai.OpenAI(api_key="tg_sk_test", max_retries=0)
+        yield openai.OpenAI(api_key="shashu_sk_test", max_retries=0)
     finally:
         openai.OpenAI.__init__ = original_init
         openai.OpenAI._make_status_error = original_status_error

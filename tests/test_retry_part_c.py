@@ -82,7 +82,7 @@ def test_c1_503_then_200_byte_identical(nosleep):
     declare_retrieval(
         [{"id": "d", "text": "CANARY", "score": 0.1}], corpus="c1", query="q"
     )
-    with Shashu(base_url=BASE, api_key="tg_sk_test") as tg:
+    with Shashu(base_url=BASE, api_key="shashu_sk_test") as tg:
         tg.chat.completions.create(model="m", messages=MSG)
     assert route.call_count == 2
     assert _bodies(route)[0] == _bodies(route)[1]
@@ -95,7 +95,7 @@ def test_c2_429_then_200_byte_identical(nosleep):
     declare_retrieval(
         [{"id": "d", "text": "CANARY", "score": 0.1}], corpus="c2", query="q"
     )
-    with Shashu(base_url=BASE, api_key="tg_sk_test") as tg:
+    with Shashu(base_url=BASE, api_key="shashu_sk_test") as tg:
         tg.chat.completions.create(model="m", messages=MSG)
     assert route.call_count == 2
     assert _bodies(route)[0] == _bodies(route)[1]
@@ -175,7 +175,7 @@ def test_c8_idempotency_key_none_sent(nosleep):
 @respx.mock
 def test_c9_authorization_only_overlay_on_identical_headers(nosleep):
     route = respx.post(CHAT).mock(side_effect=[_busy(), _ok()])
-    with Shashu(base_url=BASE, api_key="tg_sk_same") as tg:
+    with Shashu(base_url=BASE, api_key="shashu_sk_same") as tg:
         tg.chat.completions.create(model="m", messages=MSG)
     h0, h1 = _header_maps(route)
     assert h0.get("authorization") == h1.get("authorization")

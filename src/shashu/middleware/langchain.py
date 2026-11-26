@@ -140,7 +140,7 @@ def lc_documents_to_rag_context(
 # model call in the next one.
 
 _CARRIER: ContextVar[Optional[List[tuple]]] = ContextVar(
-    "trustgate_langchain_carrier", default=None
+    "shashu_langchain_carrier", default=None
 )
 
 #: Queries seen at ``on_retriever_start``, read back at ``on_retriever_end``,
@@ -370,7 +370,7 @@ def install(*, corpus: Optional[str] = None) -> bool:
 
     if not _HOOK_REGISTERED:
         handler_var: ContextVar = ContextVar(
-            "trustgate_langchain_handler", default=_HANDLER
+            "shashu_langchain_handler", default=_HANDLER
         )
         register_configure_hook(handler_var, True)
         _HOOK_REGISTERED = True

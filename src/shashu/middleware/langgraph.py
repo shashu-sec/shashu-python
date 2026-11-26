@@ -9,7 +9,7 @@ This module provides three pieces that together close the gap:
 
   1. `ShashuAgentState` — a TypedDict mixin carrying the Shashu session
      ID through graph state so every node sees the same correlation key.
-  2. `init_shashu_state(state)` — populates `trustgate_session_id` with a
+  2. `init_shashu_state(state)` — populates `shashu_session_id` with a
      fresh UUID if absent. Call this in your graph's entry node.
   3. `node_span(state, name)` — a context manager that opens a tracer span
      keyed to the session ID so all LLM calls under it share trace-id.
@@ -42,7 +42,7 @@ import uuid
 from contextlib import contextmanager
 from typing import Iterator, TypedDict
 
-from shashu.tracer import _trace_id_var, tracer
+from shashu.tracer import _session_id_var, _trace_id_var, tracer
 
 
 class ShashuAgentState(TypedDict, total=False):
@@ -54,22 +54,22 @@ class ShashuAgentState(TypedDict, total=False):
             ...
     """
 
-    trustgate_session_id: str
-    trustgate_trace_id: str
+    shashu_session_id: str
+    shashu_trace_id: str
 
 
 def init_shashu_state(state: dict) -> dict:
-    """Populate `trustgate_session_id` and `trustgate_trace_id` if absent.
+    """Populate `shashu_session_id` and `shashu_trace_id` if absent.
 
     Idempotent — safe to call from any node (e.g. defensively at the top of
     every node so a graph restarted mid-run still gets a session ID).
     """
     if not isinstance(state, dict):
         return state
-    if not state.get("trustgate_session_id"):
-        state["trustgate_session_id"] = uuid.uuid4().hex
-    if not state.get("trustgate_trace_id"):
-        state["trustgate_trace_id"] = uuid.uuid4().hex
+    if not state.get("shashu_session_id"):
+        state["shashu_session_id"] = uuid.uuid4().hex
+    if not state.get("shashu_trace_id"):
+        state["shashu_trace_id"] = uuid.uuid4().hex
     return state
 
 
@@ -81,25 +81,27 @@ def node_span(state: dict, name: str) -> Iterator[None]:
     trace-id and parent_span_id, so the gateway can reconstruct the agent
     loop as a single trace in the Sessions tab.
 
-    The state's `trustgate_trace_id` is pinned into the tracer's contextvar
+    The state's `shashu_trace_id` is pinned into the tracer's contextvar
     BEFORE opening the span so every nested LLM call in this node sees the
     same trace ID. If state is missing the IDs, init_shashu_state populates
     them so subsequent nodes inherit the same trace.
     """
+    resets: list = []
     if isinstance(state, dict):
         init_shashu_state(state)
-        token = _trace_id_var.set(state.get("trustgate_trace_id"))
-    else:
-        token = None
+        resets.append((_trace_id_var, _trace_id_var.set(state.get("shashu_trace_id"))))
+        resets.append(
+            (_session_id_var, _session_id_var.set(state.get("shashu_session_id")))
+        )
     try:
         with tracer.span(
             name,
             metadata={
                 "workflow_step": name,
-                "session_id": (state or {}).get("trustgate_session_id"),
+                "session_id": (state or {}).get("shashu_session_id"),
             },
         ):
             yield
     finally:
-        if token is not None:
-            _trace_id_var.reset(token)
+        for var, token in reversed(resets):
+            var.reset(token)

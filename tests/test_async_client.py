@@ -61,19 +61,19 @@ async def test_async_headers_match_sync():
     )
 
     with tracer.span("parity"):
-        tg = Shashu(base_url=BASE, api_key="tg_sk_test", session_id="parity")
+        tg = Shashu(base_url=BASE, api_key="shashu_sk_test", session_id="parity")
         tg.chat.completions.create(model="m", messages=_MESSAGES)
         sync_headers = _tg_headers_subset(route.calls.last.request.headers)
         tg.close()
 
-        atg = AsyncShashu(base_url=BASE, api_key="tg_sk_test", session_id="parity")
+        atg = AsyncShashu(base_url=BASE, api_key="shashu_sk_test", session_id="parity")
         await atg.chat.completions.create(model="m", messages=_MESSAGES)
         async_headers = _tg_headers_subset(route.calls.last.request.headers)
         await atg.aclose()
 
     assert async_headers == sync_headers
-    assert async_headers["authorization"] == "Bearer tg_sk_test"
-    assert async_headers["user-agent"].startswith("trustgate-python/")
+    assert async_headers["authorization"] == "Bearer shashu_sk_test"
+    assert async_headers["user-agent"].startswith("shashu-python/")
 
 
 @respx.mock

@@ -142,7 +142,7 @@ def test_legacy_status_code_body_is_not_retried(stub):
 
 def test_key_mode_never_retries_even_on_pass_expired(stub):
     stub.plan = [(401, _gateway_refusal("pass_expired"), {}), (200, _CHAT, {})]
-    tg = Shashu(base_url=stub.url, api_key="tg_sk_test", retry_policy=None)
+    tg = Shashu(base_url=stub.url, api_key="shashu_sk_test", retry_policy=None)
     with pytest.raises(ShashuAuthenticationError) as exc:
         _create(tg)
     assert exc.value.code == "pass_expired"

@@ -80,8 +80,8 @@ def test_two_hops_of_one_session_differ_by_request_id_and_share_the_trace(mock_g
     llm = ChatOpenAI(
         model="mock-model",
         base_url=f"{mock_gateway.url}/v1",
-        api_key="tg_sk_test",
-        http_client=shashu_http_client(api_key="tg_sk_test"),
+        api_key="shashu_sk_test",
+        http_client=shashu_http_client(api_key="shashu_sk_test"),
         max_retries=0,
         include_response_headers=True,
     )
@@ -123,8 +123,8 @@ def test_request_id_is_absent_rather_than_invented_when_the_header_is_not_sent(
     llm = ChatOpenAI(
         model="mock-model",
         base_url=f"{mock_gateway.url}/v1",
-        api_key="tg_sk_test",
-        http_client=shashu_http_client(api_key="tg_sk_test"),
+        api_key="shashu_sk_test",
+        http_client=shashu_http_client(api_key="shashu_sk_test"),
         max_retries=0,
         include_response_headers=True,
     )

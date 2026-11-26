@@ -3,3 +3,6 @@ include src/shashu/CHANGELOG.md
 include README.md
 include LICENSE
 include NOTICE
+# The suite is not part of the customer source archive.
+prune tests
+recursive-exclude tests *

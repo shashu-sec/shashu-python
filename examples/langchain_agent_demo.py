@@ -2,8 +2,8 @@
 
 Run it::
 
-    export SHASHU_BASE_URL=https://gateway.internal   # your gateway (SHASHU_BASE_URL still works)
-    export SHASHU_API_KEY=tg_sk_...                   # the agent's key
+    export SHASHU_BASE_URL=https://gw.shashu.example   # your gateway
+    export SHASHU_API_KEY=shashu_sk_...                   # the agent's key
     export SHASHU_MODEL=gpt-4o-mini                   # a route in model_config.json
     python examples/langchain_agent_demo.py
 
@@ -168,15 +168,10 @@ def main(
     api_key = (
         api_key or os.environ.get("SHASHU_API_KEY") or os.environ.get("SHASHU_API_KEY")
     )
-    model = (
-        model
-        or os.environ.get("SHASHU_MODEL")
-        or os.environ.get("TRUSTGATE_MODEL")
-        or "gpt-4o-mini"
-    )
+    model = model or os.environ.get("SHASHU_MODEL") or "gpt-4o-mini"
     if not base_url or not api_key:
         print(
-            "Set SHASHU_BASE_URL and SHASHU_API_KEY (TRUSTGATE_* still works). "
+            "Set SHASHU_BASE_URL and SHASHU_API_KEY. "
             "SHASHU is self-hosted: this demo has no default gateway address.",
             file=sys.stderr,
         )

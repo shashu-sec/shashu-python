@@ -194,6 +194,30 @@ def test_200_content_filter_not_retried(sleeps):
 
 
 @respx.mock
+def test_read_error_after_send_is_not_retried(sleeps):
+    route = respx.post(CHAT_URL).mock(side_effect=[httpx.ReadError("drop"), _ok()])
+    tg = Shashu(base_url=BASE, api_key="k")
+    with pytest.raises(httpx.ReadError):
+        tg.chat.completions.create(model="m", messages=MSG)
+    tg.close()
+    assert route.call_count == 1
+    assert sleeps == []
+
+
+@respx.mock
+def test_remote_protocol_error_after_send_is_not_retried(sleeps):
+    route = respx.post(CHAT_URL).mock(
+        side_effect=[httpx.RemoteProtocolError("cut"), _ok()]
+    )
+    tg = Shashu(base_url=BASE, api_key="k")
+    with pytest.raises(httpx.RemoteProtocolError):
+        tg.chat.completions.create(model="m", messages=MSG)
+    tg.close()
+    assert route.call_count == 1
+    assert sleeps == []
+
+
+@respx.mock
 def test_retries_disabled_with_none(sleeps):
     route = respx.post(CHAT_URL).mock(side_effect=[httpx.ConnectError("x")])
     tg = Shashu(base_url=BASE, api_key="k", retry_policy=None)

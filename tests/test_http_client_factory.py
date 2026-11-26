@@ -57,7 +57,7 @@ def _docs(nonce: str, n: int = 2) -> list[dict]:
 
 
 def test_declaration_reaches_the_wire_from_a_factory_client(mock_gateway):
-    with shashu_http_client(api_key="tg_sk_test") as client:
+    with shashu_http_client(api_key="shashu_sk_test") as client:
         declare_retrieval(_docs("sync"), corpus="handbook", query="q")
         client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
@@ -68,7 +68,7 @@ def test_declaration_reaches_the_wire_from_a_factory_client(mock_gateway):
 
 
 async def test_declaration_reaches_the_wire_from_a_factory_async_client(mock_gateway):
-    async with shashu_async_http_client(api_key="tg_sk_test") as client:
+    async with shashu_async_http_client(api_key="shashu_sk_test") as client:
         declare_retrieval(_docs("async"), corpus="handbook", query="q")
         await client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
@@ -322,7 +322,9 @@ def test_an_unreadable_declaration_does_not_borrow_the_previous_one(mock_gateway
 
 
 def test_the_factory_client_carries_the_context_headers(mock_gateway):
-    with shashu_http_client(api_key="tg_sk_test", workflow_step="Research") as client:
+    with shashu_http_client(
+        api_key="shashu_sk_test", workflow_step="Research"
+    ) as client:
         client.post(f"{mock_gateway.url}{_PATH}", json=_BODY)
 
     headers = mock_gateway.only.headers
@@ -330,7 +332,7 @@ def test_the_factory_client_carries_the_context_headers(mock_gateway):
     assert headers["x-shashu-trace-id"]
     assert headers["x-shashu-session-id"]
     assert headers["x-shashu-workflow-step"] == "Research"
-    assert headers["authorization"] == "Bearer tg_sk_test"
+    assert headers["authorization"] == "Bearer shashu_sk_test"
     assert json.loads(headers["x-shashu-source-tool"])
     assert headers[BLOCK_ENCODING_HEADER] == DEFAULT_BLOCK_ENCODING
 

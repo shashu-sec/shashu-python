@@ -20,13 +20,13 @@ from shashu._config import is_disabled, optional_base_url
 
 # Thread-safe context variables for the current trace/span
 _trace_id_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
-    "trustgate_trace_id", default=None
+    "shashu_trace_id", default=None
 )
 _span_id_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
-    "trustgate_span_id", default=None
+    "shashu_span_id", default=None
 )
 _parent_span_id_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
-    "trustgate_parent_span_id", default=None
+    "shashu_parent_span_id", default=None
 )
 
 # WP-A2A-4 (ADR-007 §0) — captured inbound-flow state. When the agent is SERVING a
@@ -35,20 +35,20 @@ _parent_span_id_var: contextvars.ContextVar[Optional[str]] = contextvars.Context
 # minting a brand-new one. All three default to "no inbound flow" => origin behavior
 # (header set byte-for-byte unchanged) for non-A2A users.
 _session_id_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
-    "trustgate_session_id", default=None
+    "shashu_session_id", default=None
 )
 _inbound_hop_depth_var: contextvars.ContextVar[int] = contextvars.ContextVar(
-    "trustgate_inbound_hop_depth", default=0
+    "shashu_inbound_hop_depth", default=0
 )
 _captured_var: contextvars.ContextVar[bool] = contextvars.ContextVar(
-    "trustgate_a2a_captured", default=False
+    "shashu_a2a_captured", default=False
 )
 # The upstream INVOKER of this hop, captured from the inbound
 # x-shashu-caller-agent-id. The SDK FORWARDS this (not its own id) on the
 # outbound gateway call so the gateway records the real (invoker -> this agent)
 # edge — ADR-007 §4.1 (locked). None = origin / caller-stripped.
 _inbound_caller_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
-    "trustgate_inbound_caller_agent_id", default=None
+    "shashu_inbound_caller_agent_id", default=None
 )
 
 

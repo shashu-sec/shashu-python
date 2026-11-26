@@ -85,8 +85,8 @@ def _chat(gateway, *, include_headers: bool) -> ChatOpenAI:
     return ChatOpenAI(
         model="mock-model",
         base_url=f"{gateway.url}/v1",
-        api_key="tg_sk_test",
-        http_client=shashu_http_client(api_key="tg_sk_test"),
+        api_key="shashu_sk_test",
+        http_client=shashu_http_client(api_key="shashu_sk_test"),
         include_response_headers=include_headers,
         max_retries=0,
     )

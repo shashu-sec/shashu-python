@@ -43,7 +43,7 @@ __all__ = [
 
 
 def init_shashu_crew_state(state: dict) -> dict:
-    """Populate `trustgate_session_id` and `trustgate_trace_id` on a CrewAI
+    """Populate `shashu_session_id` and `shashu_trace_id` on a CrewAI
     state dict. Idempotent."""
     return _init_state(state)
 
@@ -62,7 +62,7 @@ def crew_span(state: dict, name: str) -> Iterator[None]:
     Generates a fresh session ID for this crew run if state has none, then
     pins the trace ID via node_span. All nested task_span calls inherit it.
     """
-    if isinstance(state, dict) and not state.get("trustgate_session_id"):
-        state["trustgate_session_id"] = uuid.uuid4().hex
+    if isinstance(state, dict) and not state.get("shashu_session_id"):
+        state["shashu_session_id"] = uuid.uuid4().hex
     with node_span(state, name):
         yield

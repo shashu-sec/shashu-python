@@ -1,6 +1,6 @@
 """Gateway responses, captured verbatim. The only bodies these tests may assert.
 
-Source of truth: ``sdks/e2e/capture_error_contract.py`` in the trustgate-ai
+Source of truth: ``sdks/e2e/capture_error_contract.py`` in the shashu
 repo, which drives a live gateway and records status, headers and body for every
 refusal the ``/v1/*`` routes produce. Captured 2026-09-01; the committed output
 is ``reports/error-contract/error-contract-captures.json`` there, and each
@@ -26,7 +26,7 @@ provider credential, which the harness must not create).
 # Note `type` is "invalid_request_error", NOT "authentication_error".
 AUTH_401_INVALID_KEY = {
     "error": {
-        "message": "Invalid TrustGate API Key",
+        "message": "Invalid SHASHU key",
         "type": "invalid_request_error",
         "param": None,
         "code": "401",
@@ -61,7 +61,7 @@ ACCESS_403_MODEL_NOT_ALLOWED = {
 }
 
 # scenario: 403_model_not_in_allowed_routes_messages_wire — the same decision on
-# /v1/messages with TRUSTGATE_WIRE_SHAPE_MESSAGES=enforce. No `code` field at
+# /v1/messages with SHASHU_WIRE_SHAPE_MESSAGES=enforce. No `code` field at
 # all, which is why dispatch falls back to the transport status.
 ACCESS_403_MESSAGES_WIRE = {
     "type": "error",
@@ -112,7 +112,7 @@ LOOP_BREAKER_429 = {
 # scenario: 404_provider_model_not_found_passthrough
 PROVIDER_404 = {
     "error": {
-        "message": "TrustGate Provider Error: Model not found (404)",
+        "message": "SHASHU Provider Error: Model not found (404)",
         "type": "ProviderModelNotFoundError",
         "param": None,
         "code": "404",
@@ -123,7 +123,7 @@ PROVIDER_404 = {
 # scenario: 400_provider_invalid_request_passthrough
 PROVIDER_400 = {
     "error": {
-        "message": "TrustGate Provider Error: Invalid request (400)",
+        "message": "SHASHU Provider Error: Invalid request (400)",
         "type": "ProviderInvalidRequestError",
         "param": None,
         "code": "400",
@@ -181,7 +181,7 @@ SECURITY_BLOCK_200 = {
 # than blurred: these four were not taken with `capture_error_contract.py`
 # against a live stack. They were produced on 2026-09-07 by driving
 # `app.contract.responses.build_block` / `build_refusal` in-process from the
-# trustgate-ai checkout — the same two functions the gateway's `/v1` hot path
+# shashu checkout — the same two functions the gateway's `/v1` hot path
 # calls to serialise a refusal, with the same `make_envelope` and the same
 # `SECURITY_REFUSAL_MESSAGE`. Nothing here is hand-written.
 #
@@ -191,7 +191,7 @@ SECURITY_BLOCK_200 = {
 # captures above, which came off the wire from the same emitter.
 #
 # Re-generate rather than edit:
-#     PYTHONPATH=core py -3.13 -c "..."   # trustgate-ai checkout
+#     PYTHONPATH=core py -3.13 -c "..."   # shashu checkout
 
 # The `explicit` block encoding — the DEFAULT at contract 2026-09-01. Same
 # event as SECURITY_BLOCK_200 above, different serialisation: 400 instead of

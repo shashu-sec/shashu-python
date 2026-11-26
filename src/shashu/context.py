@@ -5,7 +5,7 @@ Detects n8n, GitHub Actions, and GitLab CI via environment variables.
 If no managed environment is detected, source is always "local_script" for
 Shadow AI identification. All header keys are lowercase for consistent gateway parsing.
 
-Primary auth: Authorization: Bearer <tg_sk_...> (from SHASHU_API_KEY).
+Primary auth: Authorization: Bearer <shashu_sk_...> (from SHASHU_API_KEY).
 Provider-specific headers (e.g. x-api-key) are NOT set here; the gateway injects them server-side.
 """
 
@@ -127,7 +127,7 @@ def _resolve_session_id(
     """
     if session_id is not None:
         return session_id
-    if tracer.is_a2a_hop and tracer.session_id:
+    if tracer.session_id:
         return tracer.session_id
     return origin_session_id
 
@@ -145,13 +145,13 @@ def build_shashu_headers(
     Build headers for THIS agent's gateway call (the LLM request). All keys are
     lowercase for Node.js SDK and gateway parity.
 
-    Primary auth: Authorization: Bearer <tg_sk_...> (api_key arg or SHASHU_API_KEY env).
+    Primary auth: Authorization: Bearer <shashu_sk_...> (api_key arg or SHASHU_API_KEY env).
     contract_version is sent as shashu-version and defaults to
     DEFAULT_CONTRACT_VERSION; None sends no such header. Without it the gateway
     serves its legacy contract, in which a block is a 200 nothing raises on.
     workflow_step is sent as x-shashu-workflow-step.
     System metadata is sent with x-trustlog- prefix (os, arch, python_version).
-    User-Agent is set to trustgate-python/<version> so the gateway can infer the source tool.
+    User-Agent is set to shashu-python/<version> so the gateway can infer the source tool.
 
     x-shashu-session-id is resolved by :func:`_resolve_session_id`: ``session_id``
     (caller-named) wins, then a captured inbound A2A session, then
@@ -180,7 +180,7 @@ def build_shashu_headers(
     headers: dict[str, str] = {
         "x-shashu-source": source,
         "x-shashu-trace-id": trace_id,
-        "user-agent": f"trustgate-python/{_sdk_version}",
+        "user-agent": f"shashu-python/{_sdk_version}",
     }
 
     # Which contract generation we speak. Absent, the gateway serves `legacy`
@@ -217,6 +217,8 @@ def build_shashu_headers(
 
     # --- TRACING INJECTION ---
     # If the user is inside a 'with tracer.span():' block, use that context.
+    # LangGraph/CrewAI pin shashu_trace_id onto _trace_id_var before opening
+    # the span, so tracer.trace_id is the framework state's id.
     if tracer.is_active:
         headers["x-shashu-trace-id"] = tracer.trace_id
         headers["x-shashu-span-id"] = tracer.current_span_id or ""

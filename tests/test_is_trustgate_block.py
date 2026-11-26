@@ -224,7 +224,7 @@ def test_an_auth_failure_is_not_a_block(mock_gateway):
         401,
         {
             "error": {
-                "message": "Invalid TrustGate API Key",
+                "message": "Invalid SHASHU key",
                 "type": "invalid_request_error",
                 "code": "401",
             }

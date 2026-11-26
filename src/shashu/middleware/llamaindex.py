@@ -76,7 +76,7 @@ else:
 
 
 _retrieved_nodes: ContextVar[List[Dict[str, Any]]] = ContextVar(
-    "_trustgate_retrieved_nodes", default=[]
+    "_shashu_retrieved_nodes", default=[]
 )
 
 

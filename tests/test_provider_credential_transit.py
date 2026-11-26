@@ -36,7 +36,7 @@ openai = pytest.importorskip("openai")
 # anthropic-shaped claim that SKIPS is green-on-unproven.
 import anthropic  # noqa: E402
 
-TRUSTGATE_KEY = "tg_sk_TRUSTGATE"
+TRUSTGATE_KEY = "shashu_sk_TRUSTGATE"
 ANTHROPIC_KEY = "sk-ant-CUSTOMERSECRET"
 OPENAI_KEY = "sk-proj-CUSTOMERSECRET"
 

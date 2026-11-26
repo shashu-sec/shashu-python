@@ -72,7 +72,7 @@ def test_busy_retry_successful_attempt_carries_the_same_declaration(sleeps):
         corpus="policy_docs_v2",
         query="backups",
     )
-    with Shashu(base_url=BASE, api_key="tg_sk_test") as tg:
+    with Shashu(base_url=BASE, api_key="shashu_sk_test") as tg:
         tg.chat.completions.create(model="m", messages=MSG)
     assert route.call_count == 2
     b0, b1 = _bodies(route)
@@ -107,7 +107,7 @@ def test_next_call_does_not_leak_the_previous_declaration(sleeps):
         corpus="corpus_a",
         query="q1",
     )
-    with Shashu(base_url=BASE, api_key="tg_sk_test") as tg:
+    with Shashu(base_url=BASE, api_key="shashu_sk_test") as tg:
         tg.chat.completions.create(model="m", messages=MSG)
         tg.chat.completions.create(model="m", messages=MSG)
     assert route.call_count == 3
@@ -149,7 +149,7 @@ def test_two_threads_keep_their_own_declaration(sleeps):
             query=canary,
         )
         barrier.wait()
-        with Shashu(base_url=BASE, api_key="tg_sk_test") as tg:
+        with Shashu(base_url=BASE, api_key="shashu_sk_test") as tg:
             tg.chat.completions.create(model="m", messages=MSG)
 
     with ThreadPoolExecutor(max_workers=2) as pool:

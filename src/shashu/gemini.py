@@ -57,7 +57,7 @@ def _apply_google_generativeai_patch(
             BASE_URL_ENV,
         ),
     )
-    trustgate_headers = build_shashu_headers(workflow_step=workflow_step)
+    shashu_headers = build_shashu_headers(workflow_step=workflow_step)
     patched: list[tuple[str, str | None]] = []
 
     # Routing is applied only when the caller named a GEMINI address explicitly.
@@ -72,7 +72,7 @@ def _apply_google_generativeai_patch(
     try:
         from google import genai as genai_new
 
-        if not getattr(genai_new, "_trustgate_patched", False):
+        if not getattr(genai_new, "_shashu_patched", False):
             _orig_client_init = genai_new.Client.__init__
 
             def _patched_client_init(
@@ -82,7 +82,7 @@ def _apply_google_generativeai_patch(
             ) -> None:
                 default_headers = kwargs.get("default_headers") or {}
                 kwargs["default_headers"] = {
-                    **trustgate_headers,
+                    **shashu_headers,
                     **dict(default_headers),
                 }
                 if _routed_url:
@@ -93,7 +93,7 @@ def _apply_google_generativeai_patch(
                 _orig_client_init(self, *args, **kwargs)
 
             genai_new.Client.__init__ = _patched_client_init  # type: ignore[method-assign]
-            genai_new._trustgate_patched = True  # type: ignore[attr-defined]
+            genai_new._shashu_patched = True  # type: ignore[attr-defined]
             patched.append(("google.genai.Client", _routed_url))
     except ImportError:
         pass
@@ -101,11 +101,13 @@ def _apply_google_generativeai_patch(
     # Legacy package: google.generativeai — inject headers into request (client or generate_content path)
     genai_legacy: Any = None
     try:
-        import google.generativeai as genai_legacy
+        import google.generativeai as _genai_legacy_mod
+
+        genai_legacy = _genai_legacy_mod
     except ImportError:
         pass
     if genai_legacy is not None and not getattr(
-        genai_legacy, "_trustgate_legacy_patched", False
+        genai_legacy, "_shashu_legacy_patched", False
     ):
         try:
             from google.generativeai import generative_models as gm
@@ -118,13 +120,13 @@ def _apply_google_generativeai_patch(
                     ro = kwargs.get("request_options")
                     if ro is None:
                         kwargs["request_options"] = {
-                            "custom_headers": dict(trustgate_headers)
+                            "custom_headers": dict(shashu_headers)
                         }
                     elif isinstance(ro, dict):
                         ch = ro.get("custom_headers") or ro.get("headers") or {}
                         kwargs["request_options"] = {
                             **ro,
-                            "custom_headers": {**trustgate_headers, **dict(ch)},
+                            "custom_headers": {**shashu_headers, **dict(ch)},
                         }
                     return _orig_gc(self, *args, **kwargs)
 
@@ -139,13 +141,13 @@ def _apply_google_generativeai_patch(
 
                         def _wrapped_req(*a: Any, **kw: Any) -> Any:
                             kw["headers"] = {
-                                **trustgate_headers,
+                                **shashu_headers,
                                 **dict(kw.get("headers") or {}),
                             }
                             return _orig_req(*a, **kw)
 
                         _hc.request = _wrapped_req  # type: ignore[assignment]
-            genai_legacy._trustgate_legacy_patched = True  # type: ignore[attr-defined]
+            genai_legacy._shashu_legacy_patched = True  # type: ignore[attr-defined]
             patched.append(
                 ("google.generativeai.GenerativeModel.generate_content", None)
             )

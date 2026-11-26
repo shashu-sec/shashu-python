@@ -152,7 +152,7 @@ def test_the_demo_runs_end_to_end(mock_gateway, demo, capsys):
     mock_gateway.responder = _scripted_gateway
 
     lines = demo.main(
-        base_url=mock_gateway.url, api_key="tg_sk_test", model="mock-model"
+        base_url=mock_gateway.url, api_key="shashu_sk_test", model="mock-model"
     )
     printed = capsys.readouterr().out.splitlines()
 

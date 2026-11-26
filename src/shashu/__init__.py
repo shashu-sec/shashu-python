@@ -1,5 +1,5 @@
 """
-SHASHU by Trustgate AI — Python SDK with automatic context for enterprises.
+SHASHU — Python SDK with automatic context for enterprises.
 
 Provides a drop-in compatible client and multi-model patching (OpenAI, Anthropic, Gemini)
 for the SHASHU gateway. All patches use context.build_shashu_headers() for

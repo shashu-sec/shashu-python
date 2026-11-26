@@ -96,8 +96,8 @@ def _chat(gateway, **factory_kwargs):
     return ChatOpenAI(
         model="mock-model",
         base_url=f"{gateway.url}/v1",
-        api_key="tg_sk_test",
-        http_client=shashu_http_client(api_key="tg_sk_test", **factory_kwargs),
+        api_key="shashu_sk_test",
+        http_client=shashu_http_client(api_key="shashu_sk_test", **factory_kwargs),
         max_retries=0,
         include_response_headers=True,
     )
@@ -204,7 +204,7 @@ def test_header_off_legacy_200_block_reports_status_200(mock_gateway):
 
     _blocking_gateway(mock_gateway)
     client = Shashu(
-        base_url=mock_gateway.url, api_key="tg_sk_test", contract_version=None
+        base_url=mock_gateway.url, api_key="shashu_sk_test", contract_version=None
     )
     try:
         with pytest.raises(ShashuContentFilterError) as excinfo:
@@ -229,7 +229,7 @@ def test_header_off_async_legacy_200_block_reports_status_200(mock_gateway):
 
     async def _go():
         client = AsyncShashu(
-            base_url=mock_gateway.url, api_key="tg_sk_test", contract_version=None
+            base_url=mock_gateway.url, api_key="shashu_sk_test", contract_version=None
         )
         try:
             await client.chat.completions.create(

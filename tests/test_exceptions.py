@@ -91,7 +91,7 @@ def test_401_invalid_agent_key_is_the_gateways_own_auth_failure():
         _call(_captured(401, AUTH_401_INVALID_KEY))
     assert isinstance(ei.value, ShashuError)
     assert ei.value.status_code == 401
-    assert str(ei.value) == "Invalid TrustGate API Key"
+    assert str(ei.value) == "Invalid SHASHU key"
     # The gateway's OWN 401 carries invalid_request_error. It does NOT carry
     # "authentication_error" -- that value belongs to a provider pass-through,
     # and this module used to document the opposite.

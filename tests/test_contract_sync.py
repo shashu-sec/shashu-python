@@ -5,11 +5,11 @@ gateway repository. Two different questions can be asked about it:
 
 1. **Is the copy UNMODIFIED?** Checkable here, and checked — by digest.
 2. **Is the copy CURRENT?** Not checkable here. The gateway repo
-   (`aisquad001/trustgate-ai`) is private, and fetching a file out of it from
+   (`aisquad001/shashu`) is private, and fetching a file out of it from
    this repo's CI needs a cross-repo credential.
 
 **There is no such credential, and this ticket did not invent one.** Measured
-2026-09-05 against `aisquad001/trustgate-python`: `gh secret list` returns
+2026-09-05 against `aisquad001/shashu-python`: `gh secret list` returns
 nothing, `gh secret list --app dependabot` returns nothing, the only
 environment is `pypi` and it holds no secrets either (publishing runs on PyPI
 Trusted Publishing, which is deliberately tokenless — see the header of
@@ -95,7 +95,5 @@ def test_the_suite_and_the_readme_pin_the_same_digest():
 def test_the_refresh_procedure_is_written_down():
     """A manual step that is not documented is a step that does not happen."""
     readme = _README_PATH.read_text(encoding="utf-8")
-    assert "aisquad001/trustgate-ai" in readme, (
-        "the README does not name the source of truth"
-    )
+    assert "aisquad001/shashu" in readme, "the README does not name the source of truth"
     assert "To refresh it" in readme, "the README does not say how to refresh the copy"

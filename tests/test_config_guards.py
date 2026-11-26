@@ -28,11 +28,11 @@ _ENV_VARS = (
     "SHASHU_GEMINI_BASE_URL",
     "SHASHU_DISABLE",
     "SHASHU_API_KEY",
-    "TRUSTGATE_BASE_URL",
+    "SHASHU_BASE_URL",
     "TRUSTGATE_ANTHROPIC_BASE_URL",
     "TRUSTGATE_GEMINI_BASE_URL",
-    "TRUSTGATE_DISABLE",
-    "TRUSTGATE_API_KEY",
+    "SHASHU_DISABLE",
+    "SHASHU_API_KEY",
 )
 
 
@@ -78,7 +78,7 @@ def openai_init(monkeypatch: pytest.MonkeyPatch) -> dict:
 def _construct_openai() -> None:
     import openai
 
-    openai.OpenAI(api_key="tg_sk_not_a_real_key")
+    openai.OpenAI(api_key="shashu_sk_not_a_real_key")
 
 
 # --------------------------------------------------------------------------- #
@@ -223,7 +223,7 @@ def test_disable_emits_no_startup_line(
 def test_startup_line_is_emitted_once_and_carries_no_credential(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, openai_init: dict
 ) -> None:
-    monkeypatch.setenv("SHASHU_API_KEY", "tg_sk_secret_value_do_not_log")
+    monkeypatch.setenv("SHASHU_API_KEY", "shashu_sk_secret_value_do_not_log")
     monkeypatch.setenv("SHASHU_BASE_URL", "https://gw.invalid")
 
     with caplog.at_level(logging.INFO, logger="shashu"):
@@ -235,7 +235,7 @@ def test_startup_line_is_emitted_once_and_carries_no_credential(
     line = records[0].getMessage()
     assert "openai.OpenAI" in line
     assert "https://gw.invalid/v1" in line
-    assert "tg_sk_secret_value_do_not_log" not in line
+    assert "shashu_sk_secret_value_do_not_log" not in line
     assert "authorization" not in line.lower()
     assert "\n" not in line
 
@@ -263,12 +263,12 @@ def test_startup_line_is_info_not_print(
 def test_telemetry_has_no_default_address(monkeypatch: pytest.MonkeyPatch) -> None:
     """Unconfigured span flush resolves to no address, so it cannot post."""
     # NOT `from shashu import tracer` — that name is rebound in
-    # trustgate/__init__.py to the Tracer *instance*, so it has none of
+    # shashu/__init__.py to the Tracer *instance*, so it has none of
     # the module globals this test reaches for.
     tracer_mod = import_module("shashu.tracer")
 
     monkeypatch.setitem(tracer_mod._config, "gateway_url", None)
-    monkeypatch.setenv("SHASHU_API_KEY", "tg_sk_not_a_real_key")
+    monkeypatch.setenv("SHASHU_API_KEY", "shashu_sk_not_a_real_key")
 
     _api_key, gateway_url = tracer_mod._get_flush_config()
     assert gateway_url is None
@@ -282,12 +282,12 @@ def test_telemetry_flush_is_disabled_by_the_kill_switch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # NOT `from shashu import tracer` — that name is rebound in
-    # trustgate/__init__.py to the Tracer *instance*, so it has none of
+    # shashu/__init__.py to the Tracer *instance*, so it has none of
     # the module globals this test reaches for.
     tracer_mod = import_module("shashu.tracer")
 
     monkeypatch.setenv("SHASHU_DISABLE", "1")
-    monkeypatch.setenv("SHASHU_API_KEY", "tg_sk_not_a_real_key")
+    monkeypatch.setenv("SHASHU_API_KEY", "shashu_sk_not_a_real_key")
     monkeypatch.setenv("SHASHU_BASE_URL", "https://gw.invalid")
     monkeypatch.setattr(tracer_mod, "_span_buffer", [{"span_id": "s1"}])
 
@@ -299,7 +299,7 @@ def test_telemetry_flush_is_disabled_by_the_kill_switch(
 
 def test_disabled_tracer_records_no_spans(monkeypatch: pytest.MonkeyPatch) -> None:
     # NOT `from shashu import tracer` — that name is rebound in
-    # trustgate/__init__.py to the Tracer *instance*, so it has none of
+    # shashu/__init__.py to the Tracer *instance*, so it has none of
     # the module globals this test reaches for.
     tracer_mod = import_module("shashu.tracer")
 

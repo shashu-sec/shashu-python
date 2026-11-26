@@ -4,7 +4,7 @@ Shashu async HTTP client wrapping httpx.AsyncClient.
 Async counterpart to :class:`shashu.client.Shashu`. Mirrors the same
 surface so migrating a sync call site to async is mechanical::
 
-    async with AsyncShashu(base_url="https://gw.example.com", api_key="tg_sk_...") as tg:
+    async with AsyncShashu(base_url="https://gw.example.com", api_key="shashu_sk_...") as tg:
         resp  = await tg.chat.completions.create(model="gpt-4o-mini", messages=[...])
         audit = await tg.audit.events(source="ms_copilot", conversation={...})
 

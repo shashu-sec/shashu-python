@@ -65,9 +65,9 @@ def _isolate_managed_runtime_env(monkeypatch):
     """
     for name in _MANAGED_RUNTIME_ENV:
         monkeypatch.delenv(name, raising=False)
-    # SHASHU_* wins over TRUSTGATE_*. An ambient SHASHU_BASE_URL from the
+    # SHASHU_* wins over the old environment-variable names. An ambient SHASHU_BASE_URL from the
     # operator box (or a leftover bench) would bypass every test that only
-    # sets TRUSTGATE_* and send traffic at the wrong host.
+    # sets the old environment-variable names and send traffic at the wrong host.
     for name in _SHASHU_ENV:
         monkeypatch.delenv(name, raising=False)
 

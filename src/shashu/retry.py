@@ -30,8 +30,12 @@ spent its own three attempts on it.
 
 By default the SDK retries:
 
-  * connection-level failures reaching the gateway (the request never landed), and
+  * transport failures **before any request byte is sent** (connect refused,
+    DNS, TLS handshake, connect timeout), and
   * HTTP 429 **that carries a retry time**, honoring it.
+
+A dropped connection after the request has left is raised to the caller, not
+retried — the gateway may already have run the call.
 
 401 / 400 / 403 / 404, a 429 with no retry time, and 200-with-``content_filter``
 are never retried — they are decisions, not transient failures.
@@ -73,11 +77,10 @@ def gateway_says_busy_retry(response: httpx.Response) -> bool:
     return gateway_retry_after(response) is not None
 
 
-# Connection-level exceptions worth retrying (the request never got a response).
-_CONNECTION_EXCEPTIONS: Tuple[type[BaseException], ...] = (
+# Transport errors that mean the request never left this process.
+_UNSENT_TRANSPORT: Tuple[type[BaseException], ...] = (
     httpx.ConnectError,
-    httpx.ReadError,
-    httpx.RemoteProtocolError,
+    httpx.ConnectTimeout,
 )
 
 
@@ -200,7 +203,7 @@ def execute_with_retry_sync(
     while True:
         try:
             response = send()
-        except _CONNECTION_EXCEPTIONS:
+        except _UNSENT_TRANSPORT:
             if policy.retry_on_connection_errors and attempt < policy.max_retries:
                 _sleep(policy.delay_for(attempt, None))
                 attempt += 1
@@ -226,7 +229,7 @@ async def execute_with_retry_async(
     while True:
         try:
             response = await send()
-        except _CONNECTION_EXCEPTIONS:
+        except _UNSENT_TRANSPORT:
             if policy.retry_on_connection_errors and attempt < policy.max_retries:
                 await _sleep(policy.delay_for(attempt, None))
                 attempt += 1

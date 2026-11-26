@@ -97,7 +97,7 @@ def test_entry_point_warns_with_version_reason_and_replacement(
 def test_the_warning_is_reported_against_the_caller(name, call, pristine_providers):
     """``stacklevel`` has to resolve to the customer's frame, not ours.
 
-    Reported against ``trustgate/patch.py`` the warning is invisible: Python's
+    Reported against ``shashu/patch.py`` the warning is invisible: Python's
     default filter ignores DeprecationWarning everywhere except ``__main__``,
     and the module it matches is the one the stacklevel picks. A wrong
     stacklevel is therefore not cosmetic - it silences the whole deprecation
@@ -124,7 +124,7 @@ def test_the_kill_switch_does_not_swallow_the_warning(monkeypatch, pristine_prov
     # ...and it is still a no-op: a warning, not an exception, and nothing
     # rebound - a patched __init__ would have overwritten base_url and added the
     # context headers to this client.
-    client = openai.OpenAI(api_key="tg_sk_test", base_url=_ADDRESS, max_retries=0)
+    client = openai.OpenAI(api_key="shashu_sk_test", base_url=_ADDRESS, max_retries=0)
     assert str(client.base_url).rstrip("/") == _ADDRESS
     assert "x-shashu-trace-id" not in {k.lower() for k in client.default_headers}
 
@@ -138,7 +138,7 @@ def test_patch_openai_still_routes_and_instruments(gateway, pristine_providers):
     with pytest.warns(DeprecationWarning):
         shashu.patch_openai(base_url=gateway.url)
 
-    client = openai.OpenAI(api_key="tg_sk_test", max_retries=0)
+    client = openai.OpenAI(api_key="shashu_sk_test", max_retries=0)
     assert str(client.base_url).rstrip("/").endswith("/v1")
     client.chat.completions.create(
         model="gpt-4o", messages=[{"role": "user", "content": "hi"}]
@@ -153,7 +153,7 @@ def test_patch_anthropic_still_routes_and_instruments(gateway, pristine_provider
     with pytest.warns(DeprecationWarning):
         shashu.patch_anthropic(base_url=gateway.url)
 
-    client = anthropic.Anthropic(api_key="tg_sk_test", max_retries=0)
+    client = anthropic.Anthropic(api_key="shashu_sk_test", max_retries=0)
     assert str(client.base_url).rstrip("/") == gateway.url.rstrip("/")
     client.messages.create(
         model="claude-sonnet-4-5",
@@ -174,13 +174,13 @@ def test_patch_all_still_patches_both_providers(gateway, pristine_providers):
         shashu.patch_all(base_url=gateway.url)
 
     shashu.declare_retrieval(["a confidential paragraph"], corpus="handbook")
-    openai.OpenAI(api_key="tg_sk_test", max_retries=0).chat.completions.create(
+    openai.OpenAI(api_key="shashu_sk_test", max_retries=0).chat.completions.create(
         model="gpt-4o", messages=[{"role": "user", "content": "hi"}]
     )
     assert gateway.only.rag_context["corpus"] == "handbook"
     gateway.clear()
 
-    anthropic.Anthropic(api_key="tg_sk_test", max_retries=0).messages.create(
+    anthropic.Anthropic(api_key="shashu_sk_test", max_retries=0).messages.create(
         model="claude-sonnet-4-5",
         max_tokens=16,
         messages=[{"role": "user", "content": "hi"}],

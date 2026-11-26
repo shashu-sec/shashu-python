@@ -15,7 +15,7 @@ import pytest
 
 import shashu.tracer  # noqa: F401 - imported for the side effect below
 
-#: `trustgate/__init__.py` binds the Tracer SINGLETON to the package attribute
+#: `shashu/__init__.py` binds the Tracer SINGLETON to the package attribute
 #: `tracer`, which shadows the submodule of the same name — so
 #: `import shashu.tracer as m` hands back the OBJECT, not the module, and
 #: every `setattr` on it lands on an instance nothing reads. Reach for the
@@ -69,7 +69,7 @@ def test_it_warns_only_once_per_process(caplog):
 
 def test_a_configured_flush_does_not_warn(caplog, mock_gateway):
     tracer_module._config["gateway_url"] = mock_gateway.url
-    tracer_module._config["api_key"] = "tg_sk_test"
+    tracer_module._config["api_key"] = "shashu_sk_test"
     _buffer_one_span()
     with caplog.at_level(logging.WARNING, logger="shashu.tracer"):
         tracer_module._flush_spans()

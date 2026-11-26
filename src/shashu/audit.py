@@ -12,7 +12,7 @@ Example:
 
     from shashu import Shashu
 
-    tg = Shashu(base_url="https://gw.example.com", api_key="tg_sk_...")
+    tg = Shashu(base_url="https://gw.example.com", api_key="shashu_sk_...")
     result = tg.audit.events(
         source="ms_copilot",
         external_event_id="evt_abc123",

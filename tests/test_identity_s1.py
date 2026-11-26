@@ -128,15 +128,15 @@ def test_both_or_neither_error():
     with pytest.raises(ShashuConfigError, match=BOTH_OR_NEITHER):
         Shashu(
             base_url="http://127.0.0.1:9",
-            api_key="tg_sk_x",
+            api_key="shashu_sk_x",
             token_provider=lambda: "p",
         )
     with pytest.raises(ShashuConfigError, match=BOTH_OR_NEITHER):
-        shashu_http_client(api_key="tg_sk_x", token_provider=lambda: "p")
+        shashu_http_client(api_key="shashu_sk_x", token_provider=lambda: "p")
     with pytest.raises(ShashuConfigError, match=BOTH_OR_NEITHER):
         AsyncShashu(
             base_url="http://127.0.0.1:9",
-            api_key="tg_sk_x",
+            api_key="shashu_sk_x",
             token_provider=lambda: "p",
         )
     with pytest.raises(ShashuConfigError, match=BOTH_OR_NEITHER):
@@ -245,7 +245,7 @@ def test_no_retry_on_403(stub):
 
 def test_key_mode_no_retry_on_pass_refused(stub):
     stub.plan = [(401, _refusal(), {})]
-    tg = Shashu(base_url=stub.url, api_key="tg_sk_test", retry_policy=None)
+    tg = Shashu(base_url=stub.url, api_key="shashu_sk_test", retry_policy=None)
     with pytest.raises(ShashuAuthenticationError) as exc:
         _create(tg)
     assert str(exc.value) == EXPIRED_SENTENCE
@@ -344,6 +344,6 @@ def test_patch_anthropic_is_key_only():
 
 
 def test_key_mode_unchanged(stub):
-    tg = Shashu(base_url=stub.url, api_key="tg_sk_test", retry_policy=None)
+    tg = Shashu(base_url=stub.url, api_key="shashu_sk_test", retry_policy=None)
     _create(tg)
-    assert stub.auths == ["Bearer tg_sk_test"]
+    assert stub.auths == ["Bearer shashu_sk_test"]
