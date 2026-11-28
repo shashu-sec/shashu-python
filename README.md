@@ -346,6 +346,25 @@ tg.chat.completions.create(
 
 **n8n (automatic):** When running inside n8n, the SDK can set `x-shashu-workflow-step` automatically from `N8N_NODE_ID` or `N8N_NODE_NAME`, so each node appears as its own step in the Gantt without code changes.
 
+## One trace for a run of calls
+
+Each call made outside a span starts its own trace. To keep a run of calls (a
+conversation, an agent run) in one trace, make them inside `tracer.span()`:
+
+```python
+from shashu import tracer
+
+with tracer.span("support-conversation"):
+    tg.chat.completions.create(model="gpt-4o", messages=turn_1)
+    tg.chat.completions.create(model="gpt-4o", messages=turn_2)
+```
+
+Every call inside the block sends the same `x-shashu-trace-id`. The
+`@tracer.trace` decorator does the same for one function. Trace ids the SDK
+creates are 32 lowercase hex characters. A trace id you bring in, for example
+from an incoming request with `with tracer.incoming(request.headers):`, is sent
+unchanged.
+
 ## Retrieval (RAG)
 
 Retrieved documents are the highest-risk text in a RAG application and the

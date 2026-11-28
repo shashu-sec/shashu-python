@@ -38,7 +38,8 @@ def _get_trace_id() -> str:
         return os.environ["GITHUB_RUN_ID"]
     if os.environ.get("GITLAB_CI") and os.environ.get("CI_PIPELINE_ID"):
         return os.environ["CI_PIPELINE_ID"]
-    return str(uuid.uuid4())
+    # The standard trace-id form: 32 lowercase hex characters, no dashes.
+    return uuid.uuid4().hex
 
 
 def _get_workflow_name() -> str | None:

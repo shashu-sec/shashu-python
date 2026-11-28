@@ -206,7 +206,7 @@ class Tracer:
         """Returns the current Trace ID. Generates one if missing."""
         tid = _trace_id_var.get()
         if not tid:
-            tid = str(uuid.uuid4())
+            tid = uuid.uuid4().hex  # 32 lowercase hex, the standard trace-id form
             _trace_id_var.set(tid)
         return tid
 
